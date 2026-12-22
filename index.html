@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>p1z</title>
+<meta name="description" content="p1z: small Windows tools and games.">
+<meta name="color-scheme" content="dark light">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23111'/%3E%3Crect x='4' y='4' width='8' height='8' fill='%23e8e8e8'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #111;
+    --text: #e8e8e8;
+    --dim: #8a8a8a;
+    --line: #2a2a2a;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #fafafa;
+      --text: #161616;
+      --dim: #6b6b6b;
+      --line: #dedede;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.6 ui-monospace, "Cascadia Mono", "Cascadia Code", Consolas, "SF Mono", Menlo, monospace;
+  }
+  main {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 72px 24px 96px;
+  }
+  h1 {
+    margin: 0;
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .about {
+    margin: 8px 0 0;
+    color: var(--dim);
+  }
+  h2 {
+    margin: 56px 0 0;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--line);
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--dim);
+  }
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    padding: 20px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .name { font-weight: 700; }
+  .what {
+    margin: 2px 0 6px;
+    color: var(--dim);
+  }
+  .links a { margin-right: 20px; }
+  a {
+    color: var(--text);
+    text-underline-offset: 3px;
+  }
+  a:hover { text-decoration-thickness: 2px; }
+  a:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 3px;
+  }
+  footer {
+    margin-top: 56px;
+    color: var(--dim);
+  }
+  @media (max-width: 480px) {
+    main { padding: 48px 20px 72px; }
+    h1 { font-size: 28px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>p1z</h1>
+  <p class="about">small windows tools and games.</p>
+
+  <h2>tools</h2>
+  <ul>
+    <li>
+      <div class="name">p1z.subtitler</div>
+      <p class="what">Type live subtitles straight onto your desktop.</p>
+      <div class="links">
+        <a href="https://github.com/P1-Z/p1z.subtitler/releases/latest">download</a>
+        <a href="https://github.com/P1-Z/p1z.subtitler">source</a>
+      </div>
+    </li>
+    <li>
+      <div class="name">p1z.splitsfx</div>
+      <p class="what">Sound-effects browser. Find a sound, preview it, drag it into your editor.</p>
+      <div class="links">
+        <a href="https://github.com/P1-Z/splitsfx/releases/latest">download</a>
+        <a href="https://github.com/P1-Z/splitsfx">source</a>
+      </div>
+    </li>
+    <li>
+      <div class="name">://</div>
+      <p class="what">A blank terminal canvas where text can animate.</p>
+      <div class="links">
+        <a href="https://github.com/P1-Z/wordfx/releases/latest">download</a>
+        <a href="https://github.com/P1-Z/wordfx">source</a>
+      </div>
+    </li>
+  </ul>
+
+  <h2>games</h2>
+  <ul>
+    <li>
+      <div class="name">hexcore</div>
+      <p class="what">Hex base-builder. Early playtest, runs in the browser.</p>
+      <div class="links">
+        <a href="https://p1-z.github.io/hexcore-playtest/">play</a>
+      </div>
+    </li>
+  </ul>
+
+  <footer>
+    <a href="https://github.com/P1-Z">github</a>
+  </footer>
+</main>
+</body>
+</html>

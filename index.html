@@ -149,7 +149,14 @@
   function show(el) {
     for (; el && el !== main; el = el.parentElement) el.classList.add("on");
   }
-  async function type(el, speed, before, after) {
+  // a fast typist: uneven gaps, a beat after each word, the odd hesitation
+  function keyGap(prev) {
+    var ms = 45 + Math.random() * 60;
+    if (prev === " ") ms += 40 + Math.random() * 50;
+    if (Math.random() < 0.07) ms += 130;
+    return ms;
+  }
+  async function type(el, before, after) {
     var text = el.textContent;
     el.textContent = "";
     show(el);
@@ -157,16 +164,27 @@
     await sleep(before);
     for (var i = 1; i <= text.length; i++) {
       el.textContent = text.slice(0, i);
-      await sleep(speed + Math.random() * speed * 0.6);
+      await sleep(keyGap(text[i - 1]));
+    }
+    await sleep(after);
+  }
+  // backspace it away, quicker and steadier than typing
+  async function erase(el, after) {
+    for (var i = el.textContent.length - 1; i >= 0; i--) {
+      el.textContent = el.textContent.slice(0, i);
+      await sleep(32 + Math.random() * 18);
     }
     await sleep(after);
   }
 
   (async function () {
-    await type(main.querySelector("h1 .t"), 80, 600, 900);
+    var hello = main.querySelector("h1 .t");
+    await type(hello, 600, 1000);
+    await erase(hello, 380);
+    hello.parentElement.classList.remove("on");
     var sections = main.querySelectorAll("section");
     for (var s = 0; s < sections.length; s++) {
-      await type(sections[s].querySelector(".cmd"), 38, 260, 160);
+      await type(sections[s].querySelector(".cmd"), 240, 170);
       var lines = sections[s].querySelectorAll(".line");
       for (var l = 0; l < lines.length; l++) {
         show(lines[l]);

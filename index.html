@@ -9,7 +9,8 @@
 <meta name="theme-color" content="#000000">
 <meta name="referrer" content="no-referrer">
 <script>document.documentElement.className = "js";</script>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23000'/%3E%3Crect x='3' y='3' width='5' height='10' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<link rel="apple-touch-icon" href="icon.png">
 <style>
   :root {
     --bg: #000;
@@ -92,9 +93,22 @@
     .cursor { animation: none; }
   }
 
+  /* logo parked in the corner; the script lets it lag behind scrolling */
+  .badge {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    width: 54px;
+    fill: var(--text);
+    pointer-events: none;
+    transition: opacity 0.6s;
+  }
+  .js .badge:not(.on) { opacity: 0; }
+
   @media (max-width: 480px) {
     body { font-size: 14px; }
-    main { padding: 24px 18px 64px; }
+    main { padding: 24px 18px 80px; }
+    .badge { right: 16px; bottom: 16px; width: 42px; }
   }
 </style>
 </head>
@@ -130,11 +144,20 @@
 
   <p class="line end" aria-hidden="true"><span class="dim">$</span> <span class="cursor"></span></p>
 </main>
+<svg class="badge" viewBox="0 0 129.9 105" aria-hidden="true">
+  <polygon points="69.28 35 129.9 0 129.9 70 69.28 105"/>
+  <polygon points="0 18 8.66 23 8.66 33 0 28"/>
+  <polygon points="8.66 38 56.29 65.5 56.29 75.5 8.66 48"/>
+  <polygon points="56.29 50.5 64.95 55.5 64.95 65.5 56.29 60.5"/>
+  <polygon points="23.82 61.75 41.14 71.75 41.14 81.75 23.82 71.75"/>
+</svg>
 <script>
 (function () {
   var main = document.querySelector("main");
   var cursor = main.querySelector(".cursor");
-  var instant = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var badge = document.querySelector(".badge");
+  var still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var instant = still;
   var wake = null;
 
   function sleep(ms) {
@@ -156,45 +179,100 @@
     if (Math.random() < 0.07) ms += 130;
     return ms;
   }
-  async function type(el, before, after) {
-    var text = el.textContent;
-    el.textContent = "";
-    show(el);
-    el.after(cursor);
-    await sleep(before);
-    for (var i = 1; i <= text.length; i++) {
-      el.textContent = text.slice(0, i);
-      await sleep(keyGap(text[i - 1]));
+  // the machine answering: much quicker, still letter by letter
+  function printGap() { return 7 + Math.random() * 9; }
+
+  // empties every piece of text inside el, shows el, then fills the text back in a letter at a time
+  async function type(el, gap) {
+    var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    var nodes = [], texts = [], node;
+    while ((node = walker.nextNode())) {
+      if (!node.data.trim()) continue;
+      nodes.push(node);
+      texts.push(node.data);
+      node.data = "";
     }
-    await sleep(after);
+    show(el);
+    for (var n = 0; n < nodes.length; n++) {
+      for (var i = 1; i <= texts[n].length; i++) {
+        nodes[n].data = texts[n].slice(0, i);
+        await sleep(gap(texts[n][i - 1]));
+      }
+    }
   }
   // backspace it away, quicker and steadier than typing
-  async function erase(el, after) {
-    for (var i = el.textContent.length - 1; i >= 0; i--) {
-      el.textContent = el.textContent.slice(0, i);
+  async function erase(el) {
+    var node = el.firstChild;
+    while (node.data.length) {
+      node.data = node.data.slice(0, -1);
       await sleep(32 + Math.random() * 18);
     }
-    await sleep(after);
   }
 
   (async function () {
     var hello = main.querySelector("h1 .t");
-    await type(hello, 600, 1000);
-    await erase(hello, 380);
+    hello.after(cursor);
+    var text = hello.firstChild.data;
+    hello.firstChild.data = "";
+    show(hello);
+    await sleep(600);
+    hello.firstChild.data = text;
+    await type(hello, keyGap);
+    await sleep(1000);
+    await erase(hello);
+    await sleep(380);
     hello.parentElement.classList.remove("on");
+
     var sections = main.querySelectorAll("section");
     for (var s = 0; s < sections.length; s++) {
-      await type(sections[s].querySelector(".cmd"), 240, 170);
+      var cmd = sections[s].querySelector(".cmd");
+      var word = cmd.firstChild.data;
+      cmd.firstChild.data = "";
+      show(cmd);
+      cmd.after(cursor);
+      await sleep(240);
+      cmd.firstChild.data = word;
+      await type(cmd, keyGap);
+      await sleep(170);
+      cursor.remove();
       var lines = sections[s].querySelectorAll(".line");
       for (var l = 0; l < lines.length; l++) {
-        show(lines[l]);
-        await sleep(45);
+        await type(lines[l], printGap);
+        await sleep(30);
       }
     }
     var end = main.querySelector(".end");
     show(end);
     end.append(cursor);
+    badge.classList.add("on");
   })();
+
+  // corner logo: scrolling carries it along for a moment, then it drifts back to its corner
+  if (!still) {
+    var lag = 0, lastY = scrollY, lastT = 0, running = false;
+    function drift(now) {
+      var y = scrollY;
+      lag += lastY - y;
+      lastY = y;
+      lag = Math.max(-46, Math.min(46, lag));
+      lag *= Math.pow(0.9, Math.min(50, now - lastT) / 16.7);
+      lastT = now;
+      if (Math.abs(lag) < 0.1) {
+        lag = 0;
+        running = false;
+        badge.style.transform = "";
+        return;
+      }
+      badge.style.transform = "translateY(" + lag.toFixed(1) + "px)";
+      requestAnimationFrame(drift);
+    }
+    addEventListener("scroll", function () {
+      if (running) return;
+      running = true;
+      lastT = performance.now();
+      requestAnimationFrame(drift);
+    }, { passive: true });
+  }
 })();
 </script>
 </body>

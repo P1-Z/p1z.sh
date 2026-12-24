@@ -4,10 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>p1z</title>
-<meta name="description" content="p1z: small windows tools and games.">
+<meta name="description" content="p1z: 2d + 3d animation, design, games, tools.">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#000000">
 <meta name="referrer" content="no-referrer">
+<script>document.documentElement.className = "js";</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23000'/%3E%3Crect x='3' y='3' width='5' height='10' fill='%23fff'/%3E%3C/svg%3E">
 <style>
   :root {
@@ -43,15 +44,18 @@
   .dim { color: var(--dim); }
 
   /* one block per command */
-  section, header { margin-bottom: 1.55em; }
-  .out { margin-top: 0; }
+  h1, section { margin-bottom: 1.55em; }
 
   /* label / value rows */
-  dl {
+  .row {
     display: grid;
     grid-template-columns: 11ch 1fr;
   }
-  dt { color: var(--dim); }
+  .row > :first-child { color: var(--dim); }
+  .row > a { justify-self: start; }
+
+  /* while the page prints itself, anything not printed yet takes no space */
+  .js main :is(h1, section, li, .line):not(.on) { display: none; }
 
   /* project rows */
   .item { margin-bottom: 0.78em; }
@@ -96,75 +100,84 @@
 </head>
 <body>
 <main>
-  <header>
-    <h1>p1z.sh</h1>
-    <dl>
-      <dt>connection</dt><dd>encrypted</dd>
-      <dt>tracking</dt><dd>none</dd>
-      <dt>cookies</dt><dd>none</dd>
-      <dt>scripts</dt><dd>none</dd>
-    </dl>
-  </header>
+  <h1><span class="t">hello friend</span></h1>
 
   <section>
-    <h2><span class="dim">$</span> whoami</h2>
-    <p>p1z</p>
-    <p class="dim">small windows tools and games.</p>
+    <h2><span class="dim">$</span> <span class="cmd">whoami</span></h2>
+    <p class="line">p1z</p>
+    <p class="line dim">2d + 3d animation, design, games, tools. whatever needs making.</p>
   </section>
 
   <section>
-    <h2><span class="dim">$</span> contact</h2>
-    <dl>
-      <dt>github</dt><dd><a href="https://github.com/P1-Z" rel="noopener noreferrer">github.com/P1-Z</a></dd>
-      <dt>ko-fi</dt><dd><a href="https://ko-fi.com/p1z" rel="noopener noreferrer">ko-fi.com/p1z</a></dd>
-      <dt>discord</dt><dd><span class="copy">pass_1he_za</span></dd>
-    </dl>
+    <h2><span class="dim">$</span> <span class="cmd">contact</span></h2>
+    <div class="row line"><span>github</span><a href="https://github.com/P1-Z" rel="noopener noreferrer">github.com/P1-Z</a></div>
+    <div class="row line"><span>ko-fi</span><a href="https://ko-fi.com/p1z" rel="noopener noreferrer">ko-fi.com/p1z</a></div>
+    <div class="row line"><span>discord</span><span class="copy">pass_1he_za</span></div>
   </section>
 
   <section>
-    <h2><span class="dim">$</span> ls tools</h2>
+    <h2><span class="dim">$</span> <span class="cmd">ls games</span></h2>
     <ul>
       <li class="item">
-        <div>p1z.subtitler</div>
-        <p class="what">type live subtitles straight onto your desktop.</p>
-        <div class="links">
-          <a href="https://github.com/P1-Z/p1z.subtitler/releases/latest" rel="noopener noreferrer">download</a>
-          <a href="https://github.com/P1-Z/p1z.subtitler" rel="noopener noreferrer">source</a>
-        </div>
-      </li>
-      <li class="item">
-        <div>p1z.splitsfx</div>
-        <p class="what">sound-effects browser. find a sound, preview it, drag it into your editor.</p>
-        <div class="links">
-          <a href="https://github.com/P1-Z/splitsfx/releases/latest" rel="noopener noreferrer">download</a>
-          <a href="https://github.com/P1-Z/splitsfx" rel="noopener noreferrer">source</a>
-        </div>
-      </li>
-      <li class="item">
-        <div>://</div>
-        <p class="what">a blank terminal canvas where text can animate.</p>
-        <div class="links">
-          <a href="https://github.com/P1-Z/wordfx/releases/latest" rel="noopener noreferrer">download</a>
-          <a href="https://github.com/P1-Z/wordfx" rel="noopener noreferrer">source</a>
-        </div>
-      </li>
-    </ul>
-  </section>
-
-  <section>
-    <h2><span class="dim">$</span> ls games</h2>
-    <ul>
-      <li class="item">
-        <div>hexcore</div>
-        <p class="what">hex base-builder. early playtest, runs in the browser.</p>
-        <div class="links">
+        <div class="line">hexcore</div>
+        <p class="what line">hex base-builder. early playtest, runs in the browser.</p>
+        <div class="links line">
           <a href="https://p1-z.github.io/hexcore-playtest/" rel="noopener noreferrer">play</a>
         </div>
       </li>
     </ul>
   </section>
 
-  <p aria-hidden="true"><span class="dim">$</span> <span class="cursor"></span></p>
+  <p class="line end" aria-hidden="true"><span class="dim">$</span> <span class="cursor"></span></p>
 </main>
+<script>
+(function () {
+  var main = document.querySelector("main");
+  var cursor = main.querySelector(".cursor");
+  var instant = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var wake = null;
+
+  function sleep(ms) {
+    if (instant) return Promise.resolve();
+    return new Promise(function (done) { wake = done; setTimeout(done, ms); });
+  }
+  // any key or click finishes the print-out straight away
+  function skip() { instant = true; if (wake) wake(); }
+  addEventListener("keydown", skip);
+  addEventListener("pointerdown", skip);
+
+  function show(el) {
+    for (; el && el !== main; el = el.parentElement) el.classList.add("on");
+  }
+  async function type(el, speed, before, after) {
+    var text = el.textContent;
+    el.textContent = "";
+    show(el);
+    el.after(cursor);
+    await sleep(before);
+    for (var i = 1; i <= text.length; i++) {
+      el.textContent = text.slice(0, i);
+      await sleep(speed + Math.random() * speed * 0.6);
+    }
+    await sleep(after);
+  }
+
+  (async function () {
+    await type(main.querySelector("h1 .t"), 80, 600, 900);
+    var sections = main.querySelectorAll("section");
+    for (var s = 0; s < sections.length; s++) {
+      await type(sections[s].querySelector(".cmd"), 38, 260, 160);
+      var lines = sections[s].querySelectorAll(".line");
+      for (var l = 0; l < lines.length; l++) {
+        show(lines[l]);
+        await sleep(45);
+      }
+    }
+    var end = main.querySelector(".end");
+    show(end);
+    end.append(cursor);
+  })();
+})();
+</script>
 </body>
 </html>

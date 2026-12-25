@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>p1z</title>
-<meta name="description" content="p1z. 2d + 3d animation, design, games and tools.">
+<meta name="description" content="p1z. 2d + 3d animation, sfx, design, games and tools.">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#000000">
 <meta name="referrer" content="no-referrer">
@@ -24,6 +24,8 @@
     --bg: #000;
     --text: #fff;
     --dim: #8f8f8f;
+    --accent: #ffd400;
+    --ink: 255 255 255;
   }
   * { box-sizing: border-box; }
   html {
@@ -37,8 +39,8 @@
     font: 16px/1.55 ui-monospace, "Cascadia Mono", "Cascadia Code", Consolas, "SF Mono", Menlo, "DejaVu Sans Mono", monospace;
   }
   ::selection {
-    background: var(--text);
-    color: var(--bg);
+    background: rgb(255 212 0 / 0.31);
+    text-shadow: none;
   }
   main {
     max-width: 78ch;
@@ -50,7 +52,23 @@
     font: inherit;
   }
   ul { list-style: none; }
-  .dim { color: var(--dim); }
+  .dim, .what, .row > :first-child {
+    color: var(--dim);
+    --ink: 143 143 143;
+  }
+
+  /* everything glows: each letter is drawn a second time, blurred, underneath itself, in its own colour */
+  main, main * {
+    text-shadow: 0 0 4px rgb(var(--ink) / 0.5), 0 0 12px rgb(var(--ink) / 0.35);
+  }
+  /* scrolling smears: the text is streaked back the way it came for a few frames */
+  main.smear, main.smear * {
+    text-shadow: 0 0 4px rgb(var(--ink) / 0.5), 0 0 12px rgb(var(--ink) / 0.35),
+      0 calc(var(--smear) * 0.1) var(--soft) rgb(var(--ink) / 0.19),
+      0 calc(var(--smear) * 0.3) var(--soft) rgb(var(--ink) / 0.11),
+      0 calc(var(--smear) * 0.5) var(--soft) rgb(var(--ink) / 0.06),
+      0 calc(var(--smear) * 0.7) var(--soft) rgb(var(--ink) / 0.02);
+  }
 
   /* one block per command */
   h1, section { margin-bottom: 1.55em; }
@@ -60,7 +78,6 @@
     display: grid;
     grid-template-columns: 11ch 1fr;
   }
-  .row > :first-child { color: var(--dim); }
   .row > a { justify-self: start; }
 
   /* while the page prints itself, anything not printed yet takes no space */
@@ -69,7 +86,6 @@
   /* project rows */
   .item { margin-bottom: 0.78em; }
   .item:last-child { margin-bottom: 0; }
-  .what { color: var(--dim); }
   .links a { margin-right: 2ch; }
 
   a {
@@ -81,6 +97,8 @@
     background: var(--text);
     color: var(--bg);
     text-decoration: none;
+    text-shadow: none;
+    box-shadow: 0 0 4px rgb(255 255 255 / 0.5), 0 0 12px rgb(255 255 255 / 0.35);
   }
   a:focus-visible {
     outline: 1px solid var(--text);
@@ -88,15 +106,51 @@
   }
   .copy { user-select: all; }
 
+  /* left alone the cursor breathes instead of blinking; the script holds it solid while it is in use */
   .cursor {
+    position: relative;
     display: inline-block;
     width: 1ch;
     height: 1.15em;
     vertical-align: text-bottom;
-    background: var(--text);
-    animation: blink 1.1s steps(1) infinite;
+    background: var(--accent);
+    box-shadow:
+      0 0 0 2px rgb(255 212 0 / calc(var(--pulse, 0) * 0.4)),
+      0 0 4px rgb(255 212 0 / 0.5),
+      0 0 12px rgb(255 212 0 / 0.35);
+    animation: breathe 1.1s cubic-bezier(0.37, 0, 0.63, 1) infinite;
   }
-  @keyframes blink { 50% { opacity: 0; } }
+  @keyframes breathe { 50% { opacity: 0.5; } }
+  .cursor.busy { animation: none; }
+  /* the streak it leaves behind along a row, and the white flash of a key landing */
+  .cursor::before, .cursor::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+  }
+  .cursor::before {
+    left: calc(min(var(--trail, 0), 0) * 1ch);
+    width: calc((max(var(--trail, 0), -1 * var(--trail, 0)) + 1) * 1ch);
+    background: var(--accent);
+    opacity: var(--streak, 0);
+  }
+  .cursor::after {
+    left: 0;
+    right: 0;
+    background: #fff;
+    opacity: calc(var(--pulse, 0) * 0.75);
+  }
+  /* an outline while the window is not the one being typed into */
+  .cursor.hollow {
+    background: none;
+    box-shadow:
+      inset 0 0 0 1px var(--accent),
+      0 0 4px rgb(255 212 0 / 0.5),
+      0 0 12px rgb(255 212 0 / 0.35);
+    animation: none;
+  }
+  .cursor.hollow::before, .cursor.hollow::after { display: none; }
   @media (prefers-reduced-motion: reduce) {
     .cursor { animation: none; }
   }
@@ -108,6 +162,7 @@
     bottom: 24px;
     width: 54px;
     fill: var(--text);
+    filter: drop-shadow(0 0 4px rgb(255 255 255 / 0.4)) drop-shadow(0 0 12px rgb(255 255 255 / 0.25));
     pointer-events: none;
     transition: opacity 0.6s;
   }
@@ -126,7 +181,7 @@
 
   <section>
     <h2><span class="dim">$</span> <span class="cmd">whoami</span></h2>
-    <p class="line">i'm p1z. <span class="dim">i make 2d + 3d animation, design, games, tools. whatever needs making.</span></p>
+    <p class="line">i'm p1z. <span class="dim">i make 2d + 3d animation, sfx, design, games, tools. whatever needs making.</span></p>
   </section>
 
   <section>
@@ -176,6 +231,52 @@
   addEventListener("keydown", skip);
   addEventListener("pointerdown", skip);
 
+  // the cursor is always exactly where the text ends. what moves is a streak behind it
+  // and a flash on it, and both are over within a few frames
+  var trail = 0, pulse = 0, at = null, gliding = false, frame = 0, rest = 0;
+  function paint() {
+    cursor.style.setProperty("--trail", trail.toFixed(3));
+    cursor.style.setProperty("--streak", (0.45 * Math.min(1, Math.abs(trail))).toFixed(3));
+    cursor.style.setProperty("--pulse", pulse.toFixed(3));
+  }
+  function glide(now) {
+    var dt = Math.max(0, Math.min(50, now - frame));
+    frame = now;
+    trail *= Math.exp(-dt / 28);
+    pulse *= Math.exp(-dt / 40);
+    if (Math.abs(trail) < 0.03 && pulse < 0.03) {
+      trail = pulse = 0;
+      gliding = false;
+    }
+    paint();
+    if (gliding) requestAnimationFrame(glide);
+  }
+  // call whenever the cursor has been put somewhere new. key: a hand did it, so it flashes
+  function moved(key) {
+    if (instant || document.hidden) {
+      at = null;
+      trail = pulse = 0;
+      return;
+    }
+    var box = cursor.getBoundingClientRect();
+    if (at && box.width && Math.abs(box.top - at.top) < 1)
+      trail = Math.max(-8, Math.min(8, trail - (box.left - at.left) / box.width));
+    else
+      trail = 0;
+    at = box;
+    if (key) pulse = 1;
+    cursor.classList.add("busy");
+    clearTimeout(rest);
+    rest = setTimeout(function () { cursor.classList.remove("busy"); }, 450);
+    if (!gliding) {
+      gliding = true;
+      frame = performance.now();
+      requestAnimationFrame(glide);
+    }
+  }
+  addEventListener("blur", function () { cursor.classList.add("hollow"); });
+  addEventListener("focus", function () { cursor.classList.remove("hollow"); });
+
   function show(el) {
     for (; el && el !== main; el = el.parentElement) el.classList.add("on");
   }
@@ -189,8 +290,9 @@
   // the machine answering: much quicker, still letter by letter
   function printGap() { return 7 + Math.random() * 9; }
 
-  // empties every piece of text inside el, shows el, then fills the text back in a letter at a time
-  async function type(el, gap) {
+  // empties every piece of text inside el, shows el, then fills the text back in a letter at a time,
+  // the cursor riding along at the end of it
+  async function type(el, gap, key) {
     var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     var nodes = [], texts = [], node;
     while ((node = walker.nextNode())) {
@@ -201,8 +303,11 @@
     }
     show(el);
     for (var n = 0; n < nodes.length; n++) {
+      nodes[n].after(cursor);
+      moved();
       for (var i = 1; i <= texts[n].length; i++) {
         nodes[n].data = texts[n].slice(0, i);
+        moved(key);
         await sleep(gap(texts[n][i - 1]));
       }
     }
@@ -212,6 +317,7 @@
     var node = el.firstChild;
     while (node.data.length) {
       node.data = node.data.slice(0, -1);
+      moved(true);
       await sleep(32 + Math.random() * 18);
     }
   }
@@ -219,12 +325,13 @@
   (async function () {
     var hello = main.querySelector("h1 .t");
     hello.after(cursor);
+    moved();
     var text = hello.firstChild.data;
     hello.firstChild.data = "";
     show(hello);
     await sleep(600);
     hello.firstChild.data = text;
-    await type(hello, keyGap);
+    await type(hello, keyGap, true);
     await sleep(1000);
     await erase(hello);
     await sleep(380);
@@ -237,11 +344,11 @@
       cmd.firstChild.data = "";
       show(cmd);
       cmd.after(cursor);
+      moved();
       await sleep(240);
       cmd.firstChild.data = word;
-      await type(cmd, keyGap);
+      await type(cmd, keyGap, true);
       await sleep(170);
-      cursor.remove();
       var lines = sections[s].querySelectorAll(".line");
       for (var l = 0; l < lines.length; l++) {
         await type(lines[l], printGap);
@@ -251,26 +358,43 @@
     var end = main.querySelector(".end");
     show(end);
     end.append(cursor);
+    moved();
+    paint();
     badge.classList.add("on");
   })();
 
-  // corner logo: scrolling carries it along for a moment, then it drifts back to its corner
+  // corner logo: scrolling carries it along for a moment, then it drifts back to its corner.
+  // the text is where it should be at once, with a streak back towards where it came from
+  // that is as long as the jump (a row and a quarter at most) and shrinks to nothing
   if (!still) {
-    var lag = 0, lastY = scrollY, lastT = 0, running = false;
+    var lag = 0, smear = 0, lastY = scrollY, lastT = 0, running = false;
+    var reach = 1.25 * (parseFloat(getComputedStyle(main).lineHeight) || 25);
     function drift(now) {
-      var y = scrollY;
+      var y = scrollY, dt = Math.max(0, Math.min(50, now - lastT));
       lag += lastY - y;
+      smear += y - lastY;
       lastY = y;
-      lag = Math.max(-46, Math.min(46, lag));
-      lag *= Math.pow(0.9, Math.min(50, now - lastT) / 16.7);
       lastT = now;
+      lag = Math.max(-46, Math.min(46, lag)) * Math.pow(0.9, dt / 16.7);
+      smear = Math.max(-reach, Math.min(reach, smear)) * Math.exp(-dt / 40);
+      if (Math.abs(smear) < 0.75) {
+        smear = 0;
+        main.classList.remove("smear");
+      } else {
+        main.style.setProperty("--smear", smear.toFixed(1) + "px");
+        main.style.setProperty("--soft", (Math.abs(smear) * 0.12).toFixed(1) + "px");
+        main.classList.add("smear");
+      }
       if (Math.abs(lag) < 0.1) {
         lag = 0;
-        running = false;
         badge.style.transform = "";
-        return;
+        if (!smear) {
+          running = false;
+          return;
+        }
+      } else {
+        badge.style.transform = "translateY(" + lag.toFixed(1) + "px)";
       }
-      badge.style.transform = "translateY(" + lag.toFixed(1) + "px)";
       requestAnimationFrame(drift);
     }
     addEventListener("scroll", function () {

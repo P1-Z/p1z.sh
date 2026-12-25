@@ -79,7 +79,7 @@
   }
 
   /* one block per command */
-  h1, section, .warn { margin-bottom: 1.55em; }
+  h1, section { margin-bottom: 1.55em; }
   section.bare { margin-bottom: 0; }
   .cmd, .typed {
     white-space: pre-wrap;
@@ -210,8 +210,6 @@
 <main>
   <h1><span class="t">hello friend</span></h1>
 
-  <p class="line warn"><span class="hot">warning:</span> this site is vibecoded.</p>
-
   <section>
     <h2><span class="ps"><span class="name">p1z@p1z.sh</span>:<span class="dir">~</span>$</span> <span class="cmd">whoami</span></h2>
     <p class="line">i'm <span class="name">p1z</span>. <span class="dim">i make <span class="lit">2d + 3d animation</span>, <span class="lit">sfx</span>, <span class="lit">design</span>, <span class="lit">games</span>, <span class="lit">tools</span>. whatever needs making.</span></p>
@@ -230,6 +228,7 @@
       <li class="item">
         <div class="line name">hexcore</div>
         <p class="what line">hex base-builder. <span class="hot">early playtest</span>, runs in the browser.</p>
+        <p class="line"><span class="hot">warning:</span> this game is vibecoded.</p>
         <div class="links line">
           <a href="https://p1-z.github.io/hexcore-playtest/" rel="noopener noreferrer">play</a>
         </div>
@@ -385,9 +384,6 @@
     await erase(hello);
     await sleep(380);
     hello.parentElement.classList.remove("on");
-
-    await type(main.querySelector(".warn"), printGap);
-    await sleep(260);
 
     var sections = main.querySelectorAll("section");
     for (var s = 0; s < sections.length; s++) {

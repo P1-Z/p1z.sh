@@ -33,7 +33,7 @@
   html {
     background: var(--bg);
     -webkit-text-size-adjust: 100%;
-    scroll-padding: 28px 0;
+    scroll-padding: 28px 0 84px;
   }
   body {
     margin: 0;
@@ -186,11 +186,12 @@
     .cursor { animation: none; }
   }
 
-  /* the logo lives in the corner. it shows up in the middle of the screen, follows the printing
-     around, then parks. it hangs on a rubber band: pull it and it stretches, let go and it snaps back */
+  /* the logo lives in the corner. it opens big in the middle of the screen, then jumps to its
+     corner, shrinking on the way. it is rubber: pull it and it stretches and fights back, let go
+     and it snaps home and wobbles */
   .badge {
     position: fixed;
-    right: 24px;
+    left: 24px;
     bottom: 24px;
     width: 54px;
     fill: var(--text);
@@ -212,11 +213,14 @@
     inset: -14px;
   }
   .js .badge:not(.on) { opacity: 0; pointer-events: none; }
+  /* while it is big it is not in the way: clicks go through it */
+  .badge.intro { pointer-events: none; }
 
   @media (max-width: 480px) {
     body { font-size: 14px; }
     main { padding: 24px 18px 80px; }
-    .badge { right: 16px; bottom: 16px; width: 42px; }
+    html { scroll-padding: 28px 0 64px; }
+    .badge { left: 16px; bottom: 16px; width: 42px; }
   }
 </style>
 </head>
@@ -385,29 +389,46 @@
     }
   }
 
-  // the logo. where it is = its corner + an offset. the offset is on a spring towards a goal:
-  // the middle of the screen when the page opens, just under whatever is being printed while
-  // the page prints, and nothing (its corner) once that is done
-  var mode = "middle", posX = 0, posY = 0, velX = 0, velY = 0, goalX = 0, goalY = 0;
-  var lag = 0, grip = null, snap = false, live = false, tickT = 0;
+  // the logo. where it is = its corner + an offset, and the offset is on a spring towards a goal:
+  // the middle of the screen while it is big, its corner after that. its size is on a spring as
+  // well, and so is its shape: it stretches along the way it is pulled or flying, then wobbles back
+  var mode = still ? "home" : "middle";
+  var posX = 0, posY = 0, velX = 0, velY = 0, goalX = 0, goalY = 0;
+  var grow = 0, growVel = 0, growGoal = 0;   // size: e^grow times the size it has in its corner
+  var bend = 0, bendVel = 0, axis = 0;       // how much longer it is along axis (under 0: squashed)
+  var lag = 0, grip = null, snap = false, landing = false, struck = false, live = false, tickT = 0;
+  var wallX = 0, wallY = 0, closing = false;   // how far it is from the edges of the screen; is it on its way in
   function place() {
-    var y = posY + lag;
-    badge.style.transform = posX || y ? "translate(" + posX.toFixed(1) + "px, " + y.toFixed(1) + "px)" : "";
+    var y = posY + lag, size = Math.exp(grow);
+    var how = posX || y ? "translate(" + posX.toFixed(1) + "px, " + y.toFixed(1) + "px)" : "";
+    if (bend) {
+      // longer one way, thinner the other
+      var long = Math.max(0.4, 1 + bend), thin = Math.pow(long, -0.6);
+      var turn = (axis * 180 / Math.PI).toFixed(1);
+      how += " rotate(" + turn + "deg) scale(" + (size * long).toFixed(4) + ", " + (size * thin).toFixed(4) + ") rotate(" + -turn + "deg)";
+    } else if (grow) {
+      how += " scale(" + size.toFixed(4) + ")";
+    }
+    badge.style.transform = how;
   }
   function aim() {
+    if (mode === "home") {
+      goalX = goalY = growGoal = 0;
+      return;
+    }
+    // its middle stays put however it is stretched, so this finds the middle of its corner spot
     var box = badge.getBoundingClientRect();
-    var left = box.left - posX, top = box.top - posY - lag;   // where its corner spot is
+    var midX = box.left + box.width / 2 - posX, midY = box.top + box.height / 2 - posY - lag;
     var wide = document.documentElement.clientWidth, tall = document.documentElement.clientHeight;
-    if (mode === "middle") {
-      goalX = (wide - box.width) / 2 - left;
-      goalY = (tall - box.height) / 2 - top;
-    } else if (mode === "follow") {
-      var c = cursor.getBoundingClientRect();
-      if (!c.width) return;
-      goalX = Math.max(8, Math.min(wide - box.width - 8, c.left + 14)) - left;
-      goalY = Math.max(8, Math.min(tall - box.height - 8, c.bottom + 10)) - top;
-    } else {
-      goalX = goalY = 0;
+    var big = Math.min(420, wide * 0.62, tall * 0.5 * badge.offsetWidth / badge.offsetHeight);
+    goalX = wide / 2 - midX;
+    goalY = tall / 2 - midY;
+    growGoal = Math.log(Math.max(1, big / badge.offsetWidth));
+    if (mode === "wind") {
+      // leaning back and swelling a little before it jumps
+      goalX *= 1.05;
+      goalY *= 1.05;
+      growGoal += 0.07;
     }
   }
   function tick(now) {
@@ -418,32 +439,66 @@
       live = false;
       return;
     }
-    // let go of, it is a stretched band: stiff, fast, a quick twang. following, it is tighter and calmer
-    var pull = snap ? 1800 : 380, drag = snap ? 30 : 27;
+    // let go of, it is a stretched band: stiff, fast, a quick twang. jumping to its corner it is
+    // slower, quicker sideways than down so the path curves, and it shrinks a beat behind, so it
+    // is down to size just as it gets there
+    var pullX = snap ? 1800 : landing ? 70 : 380, pullY = snap ? 1800 : landing ? 52 : 380;
+    var drag = snap ? 30 : landing ? 14 : 27;
+    var swell = landing ? 40 : 380, hush = landing ? 8.2 : 27;
     while (left > 0) {
       var dt = Math.min(left, 0.004);
       left -= dt;
-      velX += (-pull * (posX - goalX) - drag * velX) * dt;
-      velY += (-pull * (posY - goalY) - drag * velY) * dt;
+      velX += (-pullX * (posX - goalX) - drag * velX) * dt;
+      velY += (-pullY * (posY - goalY) - drag * velY) * dt;
       posX += velX * dt;
       posY += velY * dt;
+      growVel += (-swell * (grow - growGoal) - hush * growVel) * dt;
+      grow += growVel * dt;
+      // moving fast stretches it along the way it is going; the stretch is springy, so when it
+      // stops it squashes back past its own shape and wobbles
+      var speed = Math.hypot(velX, velY);
+      if (speed > 60 && !struck) axis = Math.atan2(velY, velX);
+      bendVel += (-700 * (bend - Math.min(0.3, speed / 9000)) - 16 * bendVel) * dt;
+      bend += bendVel * dt;
+      // hitting its corner squashes it
+      if (landing && !struck && Math.hypot(posX - goalX, posY - goalY) < 14) {
+        struck = true;
+        bendVel -= 7;
+      }
+      if (snap) {
+        // snapping back, it squashes as it shoots through its spot, and bounces off the edges
+        // of the screen instead of flying out of it
+        var inward = (posX - goalX) * velX + (posY - goalY) * velY < 0;
+        if (closing && !inward && !struck) {
+          struck = true;
+          bendVel -= Math.min(8, speed / 350);
+        }
+        closing = inward;
+        if (posX < -wallX) { posX = -wallX; velX *= -0.35; }
+        if (posY > wallY) { posY = wallY; velY *= -0.35; }
+      }
     }
-    var there = Math.abs(posX - goalX) < 0.3 && Math.abs(posY - goalY) < 0.3 && Math.abs(velX) < 6 && Math.abs(velY) < 6;
+    var there = Math.abs(posX - goalX) < 0.3 && Math.abs(posY - goalY) < 0.3 && Math.abs(velX) < 6 && Math.abs(velY) < 6
+      && Math.abs(grow - growGoal) < 0.003 && Math.abs(growVel) < 0.03 && Math.abs(bend) < 0.004 && Math.abs(bendVel) < 0.06;
     if (there) {
       posX = goalX;
       posY = goalY;
-      velX = velY = 0;
-      snap = false;
+      grow = growGoal;
+      velX = velY = growVel = bend = bendVel = 0;
+      snap = struck = false;
+      if (mode === "home") landing = false;
     }
     place();
-    if (mode === "follow" || !there) requestAnimationFrame(tick);
-    else live = false;
+    if (there) live = false;
+    else requestAnimationFrame(tick);
   }
   function stir() {
     if (still) {
       aim();
       posX = goalX;
       posY = goalY;
+      grow = growGoal;
+      bend = 0;
       place();
     } else if (!live && !grip) {
       live = true;
@@ -451,32 +506,44 @@
       requestAnimationFrame(tick);
     }
   }
-  function chase(what) {
-    mode = what;
+  // leans back, then jumps to its corner
+  function crouch() {
+    if (mode !== "middle") return;
+    mode = "wind";
+    stir();
+  }
+  function leap() {
+    if (mode === "home") return;
+    mode = "home";
+    landing = true;
+    badge.classList.remove("intro");
     stir();
   }
   addEventListener("resize", stir);
-  // there from the first moment, in the middle
+  // there from the first moment, big, in the middle (it pops up to full size)
+  if (!still) badge.classList.add("intro");
   aim();
   posX = goalX;
   posY = goalY;
+  grow = growGoal - (still ? 0 : 0.22);
   place();
   badge.classList.add("on");
+  stir();
 
-  // pulling it stretches the band it hangs on: the further it is pulled the harder it gets,
-  // so it trails behind the pointer and never goes far. let go and it snaps back
+  // pulling it stretches it: the further it is pulled the harder it fights, so it trails behind
+  // the pointer, never goes far, and gets longer and thinner towards the pointer. let go and it snaps back
   var reach = 300, give = 0.8;
   function stretch(far) { return reach * (1 - 1 / (far * give / reach + 1)); }
   function unstretch(near) { return near >= reach - 1 ? 1e5 : (reach / give) * (1 / (1 - near / reach) - 1); }
   badge.addEventListener("pointerdown", function (e) {
-    if (e.button || grip) return;
+    if (e.button || grip || mode !== "home") return;
     e.preventDefault();
     aim();
     // how far the pointer would have had to pull to get it where it already is
     var offX = posX - goalX, offY = posY - goalY, near = Math.hypot(offX, offY);
     var far = unstretch(near), scale = near ? far / near : 0;
     grip = { id: e.pointerId, x: e.clientX - offX * scale, y: e.clientY - offY * scale };
-    velX = velY = 0;
+    velX = velY = bendVel = 0;
     try { badge.setPointerCapture(e.pointerId); } catch (err) {}
     badge.classList.add("held");
   });
@@ -484,15 +551,21 @@
     if (!grip || e.pointerId !== grip.id) return;
     aim();
     var pullX = e.clientX - grip.x, pullY = e.clientY - grip.y, far = Math.hypot(pullX, pullY);
-    var scale = far ? stretch(far) / far : 0;
+    var out = stretch(far), scale = far ? out / far : 0;
     posX = goalX + pullX * scale;
     posY = goalY + pullY * scale;
+    if (far > 2) axis = Math.atan2(pullY, pullX);
+    bend = 0.9 * out / reach;
     place();
   });
   function letGo(e) {
     if (!grip || e.pointerId !== grip.id) return;
     grip = null;
     badge.classList.remove("held");
+    var edge = getComputedStyle(badge);
+    wallX = parseFloat(edge.left) || 0;
+    wallY = parseFloat(edge.bottom) || 0;
+    closing = struck = false;
     snap = true;
     stir();
   }
@@ -512,8 +585,12 @@
     var text = hello.firstChild.data;
     hello.firstChild.data = "";
     show(hello);
-    await sleep(900);
-    chase("follow");
+    // the logo has the screen to itself for a moment, then jumps to its corner. the typing starts as it lands
+    await sleep(1000);
+    crouch();
+    await sleep(220);
+    leap();
+    await sleep(600);
     hello.firstChild.data = text;
     await type(hello, keyGap, true);
     await sleep(1200);
@@ -555,7 +632,6 @@
     typed.after(cursor);
     moved();
     paint();
-    chase("home");
     ready = true;
   })();
 

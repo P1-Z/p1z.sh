@@ -186,7 +186,8 @@
     .cursor { animation: none; }
   }
 
-  /* logo parked in the corner; the script lets it lag behind scrolling */
+  /* logo parked in the corner. the script lets it lag behind scrolling, and it can be
+     dragged off: let go and it springs back like a rubber band */
   .badge {
     position: fixed;
     right: 24px;
@@ -194,10 +195,15 @@
     width: 54px;
     fill: var(--text);
     filter: drop-shadow(0 0 4px rgb(255 255 255 / 0.4)) drop-shadow(0 0 12px rgb(255 255 255 / 0.25));
-    pointer-events: none;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
     transition: opacity 0.6s;
   }
-  .js .badge:not(.on) { opacity: 0; }
+  .js .badge { cursor: grab; }
+  .js .badge.held { cursor: grabbing; }
+  .badge svg { display: block; width: 100%; }
+  .js .badge:not(.on) { opacity: 0; pointer-events: none; }
 
   @media (max-width: 480px) {
     body { font-size: 14px; }
@@ -238,13 +244,13 @@
 
   <p class="line end"><span class="ps"><span class="name">p1z@p1z.sh</span>:<span class="dir">~</span>$</span> <span class="typed"></span><span class="cursor"></span></p>
 </main>
-<svg class="badge" viewBox="0 0 127.31 105" aria-hidden="true">
+<div class="badge" aria-hidden="true"><svg viewBox="0 0 127.31 105">
   <polygon points="127.31 70 66.69 105 66.69 35 127.31 0 127.31 70"/>
   <polygon points="54.88 66.15 61.88 70.19 61.88 60.19 54.88 56.15 54.88 66.15"/>
   <polygon points="7 52.9 54.88 80.54 54.88 70.54 7 42.89 7 52.9"/>
   <polygon points="0 34.46 7 38.5 7 28.5 0 24.46 0 34.46"/>
   <polygon points="37.04 78.76 22.2 70.2 22.2 65.03 37.04 73.6 37.04 78.76"/>
-</svg>
+</svg></div>
 <script>
 (function () {
   var main = document.querySelector("main");
@@ -513,11 +519,69 @@
     end.scrollIntoView({ block: "nearest" });
   }
 
-  // corner logo: scrolling carries it along for a moment, then it drifts back to its corner.
+  // corner logo. it is its corner plus two offsets: how far it has been pulled, and the scroll lag
+  var lag = 0, pullX = 0, pullY = 0;
+  function place() {
+    var y = pullY + lag;
+    badge.style.transform = pullX || y ? "translate(" + pullX.toFixed(1) + "px, " + y.toFixed(1) + "px)" : "";
+  }
+
+  // drag it anywhere. let go and it is a weight on a rubber band: it shoots back to the corner,
+  // overshoots, and wobbles a couple of times before it settles
+  var grip = null, speedX = 0, speedY = 0, springing = false, springT = 0;
+  function spring(now) {
+    var left = Math.min(0.05, Math.max(0, (now - springT) / 1000));
+    springT = now;
+    while (left > 0) {
+      var dt = Math.min(left, 0.004);
+      left -= dt;
+      speedX += (-700 * pullX - 26 * speedX) * dt;
+      speedY += (-700 * pullY - 26 * speedY) * dt;
+      pullX += speedX * dt;
+      pullY += speedY * dt;
+    }
+    if (grip || (Math.abs(pullX) < 0.3 && Math.abs(pullY) < 0.3 && Math.abs(speedX) < 6 && Math.abs(speedY) < 6)) {
+      if (!grip) pullX = pullY = 0;
+      speedX = speedY = 0;
+      springing = false;
+    }
+    place();
+    if (springing) requestAnimationFrame(spring);
+  }
+  badge.addEventListener("pointerdown", function (e) {
+    if (e.button || grip) return;
+    e.preventDefault();
+    grip = { id: e.pointerId, x: e.clientX - pullX, y: e.clientY - pullY };
+    try { badge.setPointerCapture(e.pointerId); } catch (err) {}
+    badge.classList.add("held");
+  });
+  badge.addEventListener("pointermove", function (e) {
+    if (!grip || e.pointerId !== grip.id) return;
+    pullX = e.clientX - grip.x;
+    pullY = e.clientY - grip.y;
+    place();
+  });
+  function letGo(e) {
+    if (!grip || e.pointerId !== grip.id) return;
+    grip = null;
+    badge.classList.remove("held");
+    if (still) {
+      pullX = pullY = 0;
+      place();
+    } else if (!springing) {
+      springing = true;
+      springT = performance.now();
+      requestAnimationFrame(spring);
+    }
+  }
+  badge.addEventListener("pointerup", letGo);
+  badge.addEventListener("pointercancel", letGo);
+
+  // scrolling carries the logo along for a moment, then it drifts back to its corner.
   // the text is where it should be at once, with a streak back towards where it came from
   // that is as long as the jump (a row and a quarter at most) and shrinks to nothing
   if (!still) {
-    var lag = 0, smear = 0, lastY = scrollY, lastT = 0, drifting = false;
+    var smear = 0, lastY = scrollY, lastT = 0, drifting = false;
     var reach = 1.25 * (parseFloat(getComputedStyle(main).lineHeight) || 25);
     function drift(now) {
       var y = scrollY, dt = Math.max(0, Math.min(50, now - lastT));
@@ -535,15 +599,11 @@
         main.style.setProperty("--soft", (Math.abs(smear) * 0.12).toFixed(1) + "px");
         main.classList.add("smear");
       }
-      if (Math.abs(lag) < 0.1) {
-        lag = 0;
-        badge.style.transform = "";
-        if (!smear) {
-          drifting = false;
-          return;
-        }
-      } else {
-        badge.style.transform = "translateY(" + lag.toFixed(1) + "px)";
+      if (Math.abs(lag) < 0.1) lag = 0;
+      place();
+      if (!lag && !smear) {
+        drifting = false;
+        return;
       }
       requestAnimationFrame(drift);
     }

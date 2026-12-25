@@ -33,7 +33,7 @@
   html {
     background: var(--bg);
     -webkit-text-size-adjust: 100%;
-    scroll-padding: 46px 0 28px;
+    scroll-padding: 28px 0;
   }
   body {
     margin: 0;
@@ -47,7 +47,7 @@
   }
   main {
     max-width: 78ch;
-    padding: 56px 32px 80px;
+    padding: 40px 32px 80px;
   }
   h1, h2, p, dl, dd, ul {
     margin: 0;
@@ -55,41 +55,6 @@
     font: inherit;
   }
   ul { list-style: none; }
-
-  /* the top of the window: a dither haze that is densest at the very edge, the face, and where you are */
-  .bar {
-    position: fixed;
-    z-index: 1;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 30px;
-    display: flex;
-    align-items: center;
-    padding: 0 12px 0 7px;
-    background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='22' shape-rendering='crispEdges'%3E%3Cpath fill='%235a5a5a' d='M0 0h1v1h-1zM2 0h1v1h-1zM4 0h1v1h-1zM6 0h1v1h-1zM1 1h1v1h-1zM3 1h1v1h-1zM5 1h1v1h-1zM7 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM3 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM5 5h1v1h-1zM2 6h1v1h-1zM4 6h1v1h-1zM6 6h1v1h-1zM0 8h1v1h-1zM2 8h1v1h-1zM4 8h1v1h-1zM6 8h1v1h-1zM2 10h1v1h-1zM6 10h1v1h-1zM0 12h1v1h-1zM4 12h1v1h-1zM0 16h1v1h-1z'/%3E%3C/svg%3E") repeat-x;
-    font-size: 12px;
-    line-height: 30px;
-    white-space: nowrap;
-    user-select: none;
-  }
-  .face {
-    flex: none;
-    width: 20px;
-    height: 20px;
-    margin-right: 7px;
-    fill: var(--text);
-    color: var(--text);
-  }
-  .face .shut, .asleep .face .open { display: none; }
-  .asleep .face .shut { display: inline; }
-  .bar .where { color: var(--accent); margin-right: 6px; }
-  .bar .status {
-    margin-left: auto;
-    padding-left: 12px;
-    color: #8c8c8c;
-    font-size: 11px;
-  }
 
   .dim, .what, .row > :first-child {
     color: var(--dim);
@@ -114,7 +79,7 @@
   }
 
   /* one block per command */
-  h1, section { margin-bottom: 1.55em; }
+  h1, section, .warn { margin-bottom: 1.55em; }
   section.bare { margin-bottom: 0; }
   .cmd, .typed {
     white-space: pre-wrap;
@@ -236,23 +201,16 @@
 
   @media (max-width: 480px) {
     body { font-size: 14px; }
-    main { padding: 48px 18px 80px; }
+    main { padding: 24px 18px 80px; }
     .badge { right: 16px; bottom: 16px; width: 42px; }
   }
 </style>
 </head>
 <body>
-<header class="bar" aria-hidden="true">
-  <svg class="face" viewBox="0 0 100 100">
-    <g class="open"><circle cx="19.5" cy="44.2" r="3.6"/><ellipse cx="81.5" cy="43.8" rx="3.5" ry="3.7"/></g>
-    <g class="shut"><rect x="16.2" y="43.2" width="6.6" height="2"/><rect x="78.2" y="42.8" width="6.6" height="2"/></g>
-    <polyline points="31.5,52.4 46,51.6 60.5,52.9 71,52.2" fill="none" stroke="currentColor" stroke-width="7.4" stroke-linecap="round" stroke-linejoin="round"/>
-  </svg>
-  <span class="where">~/</span><span>p1z</span>
-  <span class="status"></span>
-</header>
 <main>
   <h1><span class="t">hello friend</span></h1>
+
+  <p class="line warn"><span class="hot">warning:</span> this site is vibecoded.</p>
 
   <section>
     <h2><span class="ps"><span class="name">p1z@p1z.sh</span>:<span class="dir">~</span>$</span> <span class="cmd">whoami</span></h2>
@@ -291,8 +249,6 @@
 <script>
 (function () {
   var main = document.querySelector("main");
-  var bar = document.querySelector(".bar");
-  var mutter = bar.querySelector(".status");
   var end = main.querySelector(".end");
   var typed = end.querySelector(".typed");
   var cursor = end.querySelector(".cursor");
@@ -430,6 +386,9 @@
     await sleep(380);
     hello.parentElement.classList.remove("on");
 
+    await type(main.querySelector(".warn"), printGap);
+    await sleep(260);
+
     var sections = main.querySelectorAll("section");
     for (var s = 0; s < sections.length; s++) {
       var cmd = sections[s].querySelector(".cmd");
@@ -557,30 +516,6 @@
     echo();
     end.scrollIntoView({ block: "nearest" });
   }
-
-  // the face in the bar mutters while the page wakes up, and nods off after five minutes of nothing
-  var starting = ["waking up..", "one sec gang..", "opening the thing..", "computer is computing..", "we ball..", "probably fine.."];
-  var idle = ["catching z's..", "play minecraft..", "go outside maybe.."];
-  function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
-  var last = Date.now();
-  mutter.textContent = pick(starting);
-  setTimeout(function () {
-    if (!bar.classList.contains("asleep")) mutter.textContent = "";
-  }, 2500);
-  function stirred() {
-    last = Date.now();
-    if (!bar.classList.contains("asleep")) return;
-    bar.classList.remove("asleep");
-    mutter.textContent = "";
-  }
-  ["keydown", "pointerdown", "pointermove", "scroll"].forEach(function (name) {
-    addEventListener(name, stirred, { passive: true });
-  });
-  setInterval(function () {
-    if (!ready || running || bar.classList.contains("asleep") || Date.now() - last < 300000) return;
-    bar.classList.add("asleep");
-    mutter.textContent = pick(idle);
-  }, 15000);
 
   // corner logo: scrolling carries it along for a moment, then it drifts back to its corner.
   // the text is where it should be at once, with a streak back towards where it came from

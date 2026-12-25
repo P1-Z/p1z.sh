@@ -20,17 +20,20 @@
 <link rel="icon" type="image/svg+xml" href="/logo.svg">
 <link rel="apple-touch-icon" href="/icon.png">
 <style>
+  /* black and white, with two colours left in it: yellow for names, red for what matters */
   :root {
     --bg: #000;
     --text: #fff;
     --dim: #8f8f8f;
     --accent: #ffd400;
+    --alert: #ff3b30;
     --ink: 255 255 255;
   }
   * { box-sizing: border-box; }
   html {
     background: var(--bg);
     -webkit-text-size-adjust: 100%;
+    scroll-padding: 46px 0 28px;
   }
   body {
     margin: 0;
@@ -44,7 +47,7 @@
   }
   main {
     max-width: 78ch;
-    padding: 40px 32px 80px;
+    padding: 56px 32px 80px;
   }
   h1, h2, p, dl, dd, ul {
     margin: 0;
@@ -52,10 +55,50 @@
     font: inherit;
   }
   ul { list-style: none; }
+
+  /* the top of the window: a dither haze that is densest at the very edge, the face, and where you are */
+  .bar {
+    position: fixed;
+    z-index: 1;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    padding: 0 12px 0 7px;
+    background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='22' shape-rendering='crispEdges'%3E%3Cpath fill='%235a5a5a' d='M0 0h1v1h-1zM2 0h1v1h-1zM4 0h1v1h-1zM6 0h1v1h-1zM1 1h1v1h-1zM3 1h1v1h-1zM5 1h1v1h-1zM7 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM3 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM5 5h1v1h-1zM2 6h1v1h-1zM4 6h1v1h-1zM6 6h1v1h-1zM0 8h1v1h-1zM2 8h1v1h-1zM4 8h1v1h-1zM6 8h1v1h-1zM2 10h1v1h-1zM6 10h1v1h-1zM0 12h1v1h-1zM4 12h1v1h-1zM0 16h1v1h-1z'/%3E%3C/svg%3E") repeat-x;
+    font-size: 12px;
+    line-height: 30px;
+    white-space: nowrap;
+    user-select: none;
+  }
+  .face {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin-right: 7px;
+    fill: var(--text);
+    color: var(--text);
+  }
+  .face .shut, .asleep .face .open { display: none; }
+  .asleep .face .shut { display: inline; }
+  .bar .where { color: var(--accent); margin-right: 6px; }
+  .bar .status {
+    margin-left: auto;
+    padding-left: 12px;
+    color: #8c8c8c;
+    font-size: 11px;
+  }
+
   .dim, .what, .row > :first-child {
     color: var(--dim);
     --ink: 143 143 143;
   }
+  .name { color: var(--accent); --ink: 255 212 0; }
+  .hot { color: var(--alert); --ink: 255 59 48; }
+  .lit { color: var(--text); --ink: 255 255 255; }
+  .dir { color: #bebebe; --ink: 190 190 190; }
 
   /* everything glows: each letter is drawn a second time, blurred, underneath itself, in its own colour */
   main, main * {
@@ -72,6 +115,11 @@
 
   /* one block per command */
   h1, section { margin-bottom: 1.55em; }
+  section.bare { margin-bottom: 0; }
+  .cmd, .typed {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
 
   /* label / value rows */
   .row {
@@ -105,6 +153,24 @@
     outline-offset: 2px;
   }
   .copy { user-select: all; }
+
+  /* the last prompt is a real one: what you type lands here */
+  .end {
+    position: relative;
+    cursor: text;
+  }
+  .keys {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    font-size: 16px;
+    pointer-events: none;
+  }
 
   /* left alone the cursor breathes instead of blinking; the script holds it solid while it is in use */
   .cursor {
@@ -170,33 +236,42 @@
 
   @media (max-width: 480px) {
     body { font-size: 14px; }
-    main { padding: 24px 18px 80px; }
+    main { padding: 48px 18px 80px; }
     .badge { right: 16px; bottom: 16px; width: 42px; }
   }
 </style>
 </head>
 <body>
+<header class="bar" aria-hidden="true">
+  <svg class="face" viewBox="0 0 100 100">
+    <g class="open"><circle cx="19.5" cy="44.2" r="3.6"/><ellipse cx="81.5" cy="43.8" rx="3.5" ry="3.7"/></g>
+    <g class="shut"><rect x="16.2" y="43.2" width="6.6" height="2"/><rect x="78.2" y="42.8" width="6.6" height="2"/></g>
+    <polyline points="31.5,52.4 46,51.6 60.5,52.9 71,52.2" fill="none" stroke="currentColor" stroke-width="7.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  <span class="where">~/</span><span>p1z</span>
+  <span class="status"></span>
+</header>
 <main>
   <h1><span class="t">hello friend</span></h1>
 
   <section>
-    <h2><span class="dim">$</span> <span class="cmd">whoami</span></h2>
-    <p class="line">i'm p1z. <span class="dim">i make 2d + 3d animation, sfx, design, games, tools. whatever needs making.</span></p>
+    <h2><span class="ps"><span class="name">p1z@p1z.sh</span>:<span class="dir">~</span>$</span> <span class="cmd">whoami</span></h2>
+    <p class="line">i'm <span class="name">p1z</span>. <span class="dim">i make <span class="lit">2d + 3d animation</span>, <span class="lit">sfx</span>, <span class="lit">design</span>, <span class="lit">games</span>, <span class="lit">tools</span>. whatever needs making.</span></p>
   </section>
 
   <section>
-    <h2><span class="dim">$</span> <span class="cmd">contact</span></h2>
-    <div class="row line"><span>discord</span><span class="copy">pass_1he_za</span></div>
+    <h2><span class="ps"><span class="name">p1z@p1z.sh</span>:<span class="dir">~</span>$</span> <span class="cmd">contact</span></h2>
+    <div class="row line"><span>discord</span><span class="copy name">pass_1he_za</span></div>
     <div class="row line"><span>github</span><a href="https://github.com/P1-Z" rel="noopener noreferrer">github.com/P1-Z</a></div>
     <div class="row line"><span>ko-fi</span><a href="https://ko-fi.com/p1z" rel="noopener noreferrer">ko-fi.com/p1z</a></div>
   </section>
 
   <section>
-    <h2><span class="dim">$</span> <span class="cmd">ls games</span></h2>
+    <h2><span class="ps"><span class="name">p1z@p1z.sh</span>:<span class="dir">~</span>$</span> <span class="cmd">ls games</span></h2>
     <ul>
       <li class="item">
-        <div class="line">hexcore</div>
-        <p class="what line">hex base-builder. early playtest, runs in the browser.</p>
+        <div class="line name">hexcore</div>
+        <p class="what line">hex base-builder. <span class="hot">early playtest</span>, runs in the browser.</p>
         <div class="links line">
           <a href="https://p1-z.github.io/hexcore-playtest/" rel="noopener noreferrer">play</a>
         </div>
@@ -204,7 +279,7 @@
     </ul>
   </section>
 
-  <p class="line end" aria-hidden="true"><span class="dim">$</span> <span class="cursor"></span></p>
+  <p class="line end"><span class="ps"><span class="name">p1z@p1z.sh</span>:<span class="dir">~</span>$</span> <span class="typed"></span><span class="cursor"></span></p>
 </main>
 <svg class="badge" viewBox="0 0 127.31 105" aria-hidden="true">
   <polygon points="127.31 70 66.69 105 66.69 35 127.31 0 127.31 70"/>
@@ -216,18 +291,36 @@
 <script>
 (function () {
   var main = document.querySelector("main");
-  var cursor = main.querySelector(".cursor");
+  var bar = document.querySelector(".bar");
+  var mutter = bar.querySelector(".status");
+  var end = main.querySelector(".end");
+  var typed = end.querySelector(".typed");
+  var cursor = end.querySelector(".cursor");
   var badge = document.querySelector(".badge");
   var still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var instant = still;
   var wake = null;
+  var ready = false;    // the page has finished printing itself and the prompt is live
+  var running = false;  // a typed command is printing its answer
+
+  // what each command prints, kept aside so it can be printed again when somebody types it
+  var book = {};
+  main.querySelectorAll("section").forEach(function (section) {
+    var copy = section.cloneNode(true);
+    copy.querySelector("h2").remove();
+    book[section.querySelector(".cmd").textContent] = copy;
+  });
 
   function sleep(ms) {
     if (instant) return Promise.resolve();
     return new Promise(function (done) { wake = done; setTimeout(done, ms); });
   }
-  // any key or click finishes the print-out straight away
-  function skip() { instant = true; if (wake) wake(); }
+  // any key or click finishes whatever is printing straight away
+  function skip() {
+    if (ready && !running) return;
+    instant = true;
+    if (wake) wake();
+  }
   addEventListener("keydown", skip);
   addEventListener("pointerdown", skip);
 
@@ -355,19 +448,145 @@
         await sleep(30);
       }
     }
-    var end = main.querySelector(".end");
     show(end);
-    end.append(cursor);
+    typed.after(cursor);
+    instant = still;
     moved();
     paint();
     badge.classList.add("on");
+    ready = true;
   })();
+
+  // from here the prompt is yours. keys land in a box nobody can see (a phone needs one to
+  // open its keyboard: tap the prompt) and the line on screen shows what is in it
+  var keys = document.createElement("input");
+  keys.className = "keys";
+  keys.maxLength = 60;
+  keys.spellcheck = false;
+  keys.setAttribute("aria-label", "type a command");
+  keys.setAttribute("autocapitalize", "off");
+  keys.setAttribute("autocomplete", "off");
+  keys.setAttribute("autocorrect", "off");
+  end.append(keys);
+  end.addEventListener("click", function () { keys.focus(); });
+
+  function echo() {
+    if (!ready || running || typed.textContent === keys.value) return;
+    typed.textContent = keys.value;
+    moved(true);
+    end.scrollIntoView({ block: "nearest" });
+  }
+  keys.addEventListener("input", echo);
+  addEventListener("keydown", function (e) {
+    if (!ready || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+    if (e.key === "Enter") {
+      if (e.target.closest && e.target.closest("a")) return;
+      e.preventDefault();
+      run();
+    } else if (e.target !== keys) {
+      if (e.key.length === 1) {
+        if (keys.value.length < keys.maxLength) keys.value += e.key;
+      } else if (e.key === "Backspace") {
+        keys.value = keys.value.slice(0, -1);
+      } else {
+        return;
+      }
+      e.preventDefault();
+      echo();
+    }
+  });
+
+  // the typed line stays where it is, its answer prints under it, and a fresh prompt follows
+  async function run() {
+    if (running) return;
+    running = true;
+    instant = still;
+    var text = keys.value;
+    var word = text.trim().toLowerCase().split(/\s+/).join(" ");
+    keys.value = "";
+    typed.textContent = "";
+
+    var block = document.createElement("section");
+    var head = document.createElement("h2");
+    var said = document.createElement("span");
+    said.className = "cmd";
+    said.textContent = text;
+    head.append(end.querySelector(".ps").cloneNode(true), " ", said);
+    block.append(head);
+    block.className = "on";
+    end.before(block);
+    said.after(cursor);
+    end.classList.remove("on");
+    moved();
+
+    function say(line, look) {
+      var p = document.createElement("p");
+      p.className = "line" + (look ? " " + look : "");
+      p.textContent = line;
+      p.style.whiteSpace = "pre-wrap";
+      block.append(p);
+    }
+    if (word === "clear") {
+      Array.prototype.slice.call(main.children).forEach(function (el) {
+        if (el !== end) el.remove();
+      });
+    } else if (book[word]) {
+      var answer = book[word].cloneNode(true);
+      while (answer.firstChild) block.append(answer.firstChild);
+    } else if (word === "ls") {
+      say("games");
+    } else if (word === "help") {
+      say("whoami   contact   ls games   clear", "dim");
+    } else if (word) {
+      say("bash: " + word.split(" ")[0] + ": command not found");
+    }
+
+    var lines = block.querySelectorAll(".line");
+    if (!lines.length) block.classList.add("bare");
+    for (var l = 0; l < lines.length; l++) {
+      await type(lines[l], printGap);
+      cursor.scrollIntoView({ block: "nearest" });
+      await sleep(30);
+    }
+    end.classList.add("on");
+    typed.after(cursor);
+    instant = still;
+    moved();
+    paint();
+    running = false;
+    echo();
+    end.scrollIntoView({ block: "nearest" });
+  }
+
+  // the face in the bar mutters while the page wakes up, and nods off after five minutes of nothing
+  var starting = ["waking up..", "one sec gang..", "opening the thing..", "computer is computing..", "we ball..", "probably fine.."];
+  var idle = ["catching z's..", "play minecraft..", "go outside maybe.."];
+  function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
+  var last = Date.now();
+  mutter.textContent = pick(starting);
+  setTimeout(function () {
+    if (!bar.classList.contains("asleep")) mutter.textContent = "";
+  }, 2500);
+  function stirred() {
+    last = Date.now();
+    if (!bar.classList.contains("asleep")) return;
+    bar.classList.remove("asleep");
+    mutter.textContent = "";
+  }
+  ["keydown", "pointerdown", "pointermove", "scroll"].forEach(function (name) {
+    addEventListener(name, stirred, { passive: true });
+  });
+  setInterval(function () {
+    if (!ready || running || bar.classList.contains("asleep") || Date.now() - last < 300000) return;
+    bar.classList.add("asleep");
+    mutter.textContent = pick(idle);
+  }, 15000);
 
   // corner logo: scrolling carries it along for a moment, then it drifts back to its corner.
   // the text is where it should be at once, with a streak back towards where it came from
   // that is as long as the jump (a row and a quarter at most) and shrinks to nothing
   if (!still) {
-    var lag = 0, smear = 0, lastY = scrollY, lastT = 0, running = false;
+    var lag = 0, smear = 0, lastY = scrollY, lastT = 0, drifting = false;
     var reach = 1.25 * (parseFloat(getComputedStyle(main).lineHeight) || 25);
     function drift(now) {
       var y = scrollY, dt = Math.max(0, Math.min(50, now - lastT));
@@ -389,7 +608,7 @@
         lag = 0;
         badge.style.transform = "";
         if (!smear) {
-          running = false;
+          drifting = false;
           return;
         }
       } else {
@@ -398,8 +617,8 @@
       requestAnimationFrame(drift);
     }
     addEventListener("scroll", function () {
-      if (running) return;
-      running = true;
+      if (drifting) return;
+      drifting = true;
       lastT = performance.now();
       requestAnimationFrame(drift);
     }, { passive: true });

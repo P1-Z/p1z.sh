@@ -81,6 +81,7 @@
   /* one block per command */
   h1, section { margin-bottom: 1.55em; }
   section.bare { margin-bottom: 0; }
+  .ps { display: inline-block; }
   .cmd, .typed {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
@@ -272,7 +273,8 @@
   var still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var instant = still;
   var wake = null;
-  var ready = false;    // the page has finished printing itself and the prompt is live
+  var ready = false;    // the visible prompt accepts input
+  var demo = true;
   var running = false;  // a typed command is printing its answer
 
   // what each command prints, kept aside so it can be printed again when somebody types it
@@ -289,7 +291,7 @@
   }
   // a key or a click finishes the prompt or the reply that is showing, and only that one
   function skip(e) {
-    if (ready && !running) return;
+    if (ready && !running && !(demo && e.type === "pointerdown" && !end.contains(e.target))) return;
     if (e.target.closest && e.target.closest(".badge, a")) return;
     instant = true;
     if (wake) wake();
@@ -345,6 +347,16 @@
 
   function show(el) {
     for (; el && el !== main; el = el.parentElement) el.classList.add("on");
+  }
+  // The shell prints its prompt in a quick sweep before the slower command typing starts.
+  function printPrompt(container) {
+    var label = container.querySelector(".ps");
+    if (still || !label.animate) return;
+    var cells = label.textContent.length;
+    return label.animate([
+      { clipPath: "inset(-1em 100% -1em -1em)", filter: "brightness(1.55)" },
+      { clipPath: "inset(-1em 0% -1em -1em)", filter: "brightness(1)" }
+    ], { duration: cells * 12, easing: "steps(" + cells + ", end)" });
   }
   // somebody typing without hurrying: uneven gaps, a beat after each word, the odd hesitation
   function keyGap(prev) {
@@ -575,7 +587,7 @@
   // click finishes the step that is showing, and the next one starts again at its own pace
   async function step(work) {
     instant = still;
-    await work();
+    return work();
   }
   async function greet() {
     var hello = main.querySelector("h1 .t");
@@ -597,20 +609,8 @@
     await sleep(450);
     hello.parentElement.classList.remove("on");
   }
-  // the moment a reply is done the terminal hands the line back: the next prompt is there, empty,
-  // cursor on it, waiting. it waits while the reply above gets read, then the command is typed
-  async function offer(section, wait) {
-    var cmd = section.querySelector(".cmd");
-    cmd.dataset.word = cmd.firstChild.data;
-    cmd.firstChild.data = "";
-    show(cmd);
-    cmd.after(cursor);
-    moved();
-    await sleep(wait);
-  }
   async function prompt(section) {
     var cmd = section.querySelector(".cmd");
-    cmd.firstChild.data = cmd.dataset.word;
     await type(cmd, keyGap, true);
     await sleep(300);
   }
@@ -619,27 +619,39 @@
     for (var l = 0; l < lines.length; l++) {
       letters += lines[l].textContent.length;
       await type(lines[l], printGap);
-      await sleep(60);
+      if (l + 1 < lines.length) await sleep(60);
     }
     return letters;
+  }
+  function openPrompt() {
+    instant = still;
+    show(end);
+    printPrompt(end);
+    typed.after(cursor);
+    moved();
+    paint();
+    ready = true;
+  }
+  function takePrompt() {
+    if (!ready || !demo) return;
+    demo = false;
+    if (wake) wake();
   }
   (async function () {
     await step(greet);
     var sections = main.querySelectorAll("section"), read = 350;
     for (var s = 0; s < sections.length; s++) {
-      await step(offer.bind(null, sections[s], read));
+      openPrompt();
+      await sleep(read);
+      if (!demo) return;
+      ready = false;
+      end.classList.remove("on");
       await step(prompt.bind(null, sections[s]));
-      await step(async function () {
-        // how long the next prompt will wait for this reply to be read
-        read = Math.min(4500, 1500 + 25 * await reply(sections[s]));
-      });
+      var letters = await step(reply.bind(null, sections[s]));
+      read = Math.min(4500, 1500 + 25 * letters);
     }
-    instant = still;
-    show(end);
-    typed.after(cursor);
-    moved();
-    paint();
-    ready = true;
+    demo = false;
+    openPrompt();
   })();
 
   // from here the prompt is yours. keys land in a box nobody can see (a phone needs one to
@@ -653,10 +665,13 @@
   keys.setAttribute("autocomplete", "off");
   keys.setAttribute("autocorrect", "off");
   end.append(keys);
+  keys.addEventListener("focus", takePrompt);
+  end.addEventListener("pointerdown", takePrompt);
   end.addEventListener("click", function () { keys.focus(); });
 
   function echo() {
     if (!ready || running || typed.textContent === keys.value) return;
+    takePrompt();
     typed.textContent = keys.value;
     moved(true);
     end.scrollIntoView({ block: "nearest" });
@@ -684,6 +699,7 @@
   // the typed line stays where it is, its answer prints under it, and a fresh prompt follows
   async function run() {
     if (running) return;
+    takePrompt();
     running = true;
     instant = still;
     var text = keys.value;
@@ -733,11 +749,7 @@
       cursor.scrollIntoView({ block: "nearest" });
       await sleep(30);
     }
-    end.classList.add("on");
-    typed.after(cursor);
-    instant = still;
-    moved();
-    paint();
+    openPrompt();
     running = false;
     echo();
     end.scrollIntoView({ block: "nearest" });

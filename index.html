@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#000000">
 <meta name="referrer" content="no-referrer">
-<script>document.documentElement.className = matchMedia("(prefers-reduced-motion: reduce)").matches ? "js" : "js boot";</script>
+<script>document.documentElement.className = "js";</script>
 <link rel="canonical" href="https://p1z.sh/">
 <meta property="og:site_name" content="p1z">
 <meta property="og:title" content="p1z">
@@ -28,8 +28,6 @@
     --accent: #ffd400;
     --alert: #ff3b30;
     --ink: 255 255 255;
-    --fringe: 0.7px;
-    --edge: 0.5;
   }
   * { box-sizing: border-box; }
   html {
@@ -61,23 +59,19 @@
   .dim, .what, .row > :first-child {
     color: var(--dim);
     --ink: 143 143 143;
-    --edge: 0.22;
   }
-  .name { color: var(--accent); --ink: 255 212 0; --edge: 0.5; }
-  .hot { color: var(--alert); --ink: 255 59 48; --edge: 0.5; }
-  .lit { color: var(--text); --ink: 255 255 255; --edge: 0.5; }
+  .name { color: var(--accent); --ink: 255 212 0; }
+  .hot { color: var(--alert); --ink: 255 59 48; }
+  .lit { color: var(--text); --ink: 255 255 255; }
   .dir { color: #bebebe; --ink: 190 190 190; }
 
-  /* everything glows: each letter is drawn a second time, blurred, underneath itself, in its own colour.
-     and like on an old tube the colours do not quite line up: a red edge on one side, a blue one on the other */
+  /* everything glows: each letter is drawn a second time, blurred, underneath itself, in its own colour */
   main, main * {
-    text-shadow: calc(-1 * var(--fringe)) 0 0 rgb(255 0 60 / var(--edge)), var(--fringe) 0 0 rgb(0 150 255 / var(--edge)),
-      0 0 4px rgb(var(--ink) / 0.5), 0 0 12px rgb(var(--ink) / 0.35);
+    text-shadow: 0 0 4px rgb(var(--ink) / 0.5), 0 0 12px rgb(var(--ink) / 0.35);
   }
   /* scrolling smears: the text is streaked back the way it came for a few frames */
   main.smear, main.smear * {
-    text-shadow: calc(-1 * var(--fringe)) 0 0 rgb(255 0 60 / var(--edge)), var(--fringe) 0 0 rgb(0 150 255 / var(--edge)),
-      0 0 4px rgb(var(--ink) / 0.5), 0 0 12px rgb(var(--ink) / 0.35),
+    text-shadow: 0 0 4px rgb(var(--ink) / 0.5), 0 0 12px rgb(var(--ink) / 0.35),
       0 calc(var(--smear) * 0.1) var(--soft) rgb(var(--ink) / 0.19),
       0 calc(var(--smear) * 0.3) var(--soft) rgb(var(--ink) / 0.11),
       0 calc(var(--smear) * 0.5) var(--soft) rgb(var(--ink) / 0.06),
@@ -222,115 +216,6 @@
   /* while it is big it is not in the way: clicks go through it */
   .badge.intro { pointer-events: none; }
 
-  /* an old screen: faint static that never sits still, and a brightness that is not quite steady.
-     the static is a few screen-sized frames of noise shown one after another, never a repeated tile */
-  .grain, .flicker {
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 5;
-  }
-  .grain canvas {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    opacity: 0.09;
-    visibility: hidden;
-    image-rendering: pixelated;
-  }
-  .flicker {
-    background: #000;
-    opacity: 0;
-    animation: flicker 2.3s linear infinite;
-  }
-  @keyframes flicker {
-    0% { opacity: 0; }
-    7% { opacity: 0.05; }
-    13% { opacity: 0.01; }
-    21% { opacity: 0.06; }
-    28% { opacity: 0.02; }
-    36% { opacity: 0; }
-    44% { opacity: 0.045; }
-    52% { opacity: 0.01; }
-    61% { opacity: 0.07; }
-    68% { opacity: 0; }
-    77% { opacity: 0.035; }
-    85% { opacity: 0.055; }
-    93% { opacity: 0.015; }
-    100% { opacity: 0; }
-  }
-  /* a command going in knocks the picture sideways for a moment and pulls its colours apart */
-  main.jolt {
-    --fringe: 2.4px;
-    --edge: 0.5;
-    animation: jolt 0.2s steps(1);
-  }
-  @keyframes jolt {
-    0% { transform: translate(-4px, 0) skewX(-2deg); }
-    22% { transform: translate(3px, 1px); }
-    45% { transform: translate(-2px, 0) skewX(1deg); }
-    70% { transform: translate(1px, 0); }
-    100% { transform: none; }
-  }
-  /* switching on the way a tube does: all of the picture's light starts squeezed into one bright
-     line across the middle, the picture opens out of that line too tall, too bright and soft,
-     settles to size, loses its hold twice, and is on */
-  .tube { display: none; }
-  .boot .tube {
-    display: block;
-    position: fixed;
-    inset: 0;
-    z-index: 20;
-    pointer-events: none;
-  }
-  .tube i {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 50%;
-    height: 6px;
-    margin-top: -3px;
-    background: linear-gradient(to bottom, transparent, #fff 38%, #fff 62%, transparent);
-    box-shadow: 0 0 22px 4px rgb(255 255 255 / 0.45);
-    animation: tube-line 1.1s both;
-  }
-  .boot main, .boot .badge svg {
-    animation: tube-on 1.1s both, tube-glow 1.1s both;
-  }
-  .boot .grain { animation: tube-on 1.1s both; }
-  .boot main {
-    transform-origin: 50vw 50vh;
-    transform-origin: 50vw 50dvh;
-  }
-  @keyframes tube-line {
-    0%, 7% { transform: scale(0, 1); opacity: 1; animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1); }
-    18%, 24% { transform: scale(1, 1); opacity: 1; animation-timing-function: cubic-bezier(0.1, 0.7, 0.2, 1); }
-    30% { transform: scale(1, 12); opacity: 0.12; }
-    42%, 100% { transform: scale(1, 90); opacity: 0; }
-  }
-  @keyframes tube-on {
-    0%, 7% { transform: scale(0, 0.003); opacity: 1; animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1); }
-    18%, 24% { transform: scale(1, 0.003); animation-timing-function: cubic-bezier(0.15, 0.75, 0.2, 1); }
-    42% { transform: scale(1, 1.06); }
-    50% { transform: scale(1, 0.98); }
-    57% { transform: scale(1, 1); opacity: 1; }
-    61% { transform: translateX(-4px); opacity: 0.45; }
-    65% { transform: translateX(2px); opacity: 1; }
-    69% { transform: none; opacity: 1; }
-    76% { opacity: 0.7; }
-    80%, 100% { transform: none; opacity: 1; }
-  }
-  @keyframes tube-glow {
-    0%, 24% { filter: brightness(3) blur(1.5px); }
-    42% { filter: brightness(2) blur(2px); }
-    57% { filter: brightness(1.4) blur(0.6px); }
-    80%, 100% { filter: none; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .flicker, main.jolt { animation: none; }
-  }
-
   @media (max-width: 480px) {
     body { font-size: 14px; }
     main { padding: 24px 18px 80px; }
@@ -339,7 +224,6 @@
 </style>
 </head>
 <body>
-<div class="tube" aria-hidden="true"><i></i></div>
 <main>
   <h1><span class="t">hello friend</span></h1>
 
@@ -378,8 +262,6 @@
   <polygon points="0 34.46 7 38.5 7 28.5 0 24.46 0 34.46"/>
   <polygon points="37.04 78.76 22.2 70.2 22.2 65.03 37.04 73.6 37.04 78.76"/>
 </svg></div>
-<div class="grain" aria-hidden="true"></div>
-<div class="flicker" aria-hidden="true"></div>
 <script>
 (function () {
   var main = document.querySelector("main");
@@ -642,9 +524,10 @@
   aim();
   posX = goalX;
   posY = goalY;
-  grow = growGoal;
+  grow = growGoal - (still ? 0 : 0.22);
   place();
   badge.classList.add("on");
+  stir();
 
   // pulling it stretches it: the further it is pulled the harder it fights, so it trails behind
   // the pointer, never goes far, and gets longer and thinner towards the pointer. let go and it snaps back
@@ -688,71 +571,6 @@
   badge.addEventListener("pointerup", letGo);
   badge.addEventListener("pointercancel", letGo);
 
-  // static. three frames of noise the size of the screen, drawn once, shown one at a time and
-  // flipped about at random so it never looks the same twice. each speck is a couple of screen
-  // pixels wide, so the frames are small, and nothing is redrawn while it runs
-  var grain = document.querySelector(".grain"), frames = [], shown = -1, sowing = 0;
-  function sow() {
-    var sharp = window.devicePixelRatio || 1, cell = Math.max(1, Math.round(sharp));
-    var wide = Math.ceil(innerWidth * sharp / cell), tall = Math.ceil(innerHeight * sharp / cell);
-    frames.forEach(function (old) { old.remove(); });
-    frames = [];
-    shown = -1;
-    function one() {
-      try {
-        var frame = document.createElement("canvas");
-        frame.width = wide;
-        frame.height = tall;
-        var pen = frame.getContext("2d"), dots = pen.createImageData(wide, tall), data = dots.data;
-        for (var d = 0; d < data.length; d += 4) {
-          var speck = Math.random();
-          data[d] = data[d + 1] = data[d + 2] = 255;
-          data[d + 3] = 255 * speck * speck * speck;
-        }
-        pen.putImageData(dots, 0, 0);
-        grain.append(frame);
-        frames.push(frame);
-        if (frames.length === 1) shake();
-      } catch (err) {}
-    }
-    one();
-    if (!still) sowing = setTimeout(function () { one(); sowing = setTimeout(one, 400); }, 2500);
-  }
-  var flips = ["none", "scaleX(-1)", "scaleY(-1)", "scale(-1)"];
-  function shake() {
-    if (!frames.length || document.hidden) return;
-    var next = Math.floor(Math.random() * frames.length);
-    if (next === shown && frames.length > 1) next = (next + 1) % frames.length;
-    if (shown >= 0) frames[shown].style.visibility = "";
-    frames[next].style.transform = flips[Math.floor(Math.random() * 4)];
-    frames[next].style.visibility = "visible";
-    shown = next;
-  }
-  sow();
-  if (!still) setInterval(shake, 70);
-  var resow = 0;
-  addEventListener("resize", function () {
-    clearTimeout(resow);
-    clearTimeout(sowing);
-    resow = setTimeout(sow, 300);
-  });
-  // the screen is on by now: what switched it on can go
-  setTimeout(function () {
-    var tube = document.querySelector(".tube");
-    if (tube) tube.remove();
-    document.documentElement.classList.remove("boot");
-  }, 1300);
-  // a command going in jolts the picture
-  function jolt() {
-    if (still) return;
-    main.classList.remove("jolt");
-    void main.offsetWidth;
-    main.classList.add("jolt");
-  }
-  main.addEventListener("animationend", function (e) {
-    if (e.target === main) main.classList.remove("jolt");
-  });
-
   // the page prints itself in steps: a greeting, then each prompt and each reply. a key or a
   // click finishes the step that is showing, and the next one starts again at its own pace
   async function step(work) {
@@ -767,7 +585,7 @@
     hello.firstChild.data = "";
     show(hello);
     // the logo has the screen to itself for a moment, then jumps to its corner. the typing starts as it lands
-    await sleep(1900);
+    await sleep(1000);
     crouch();
     await sleep(220);
     leap();
@@ -790,7 +608,6 @@
     cmd.firstChild.data = word;
     await type(cmd, keyGap, true);
     await sleep(300);
-    jolt();
   }
   async function reply(section, last) {
     var lines = section.querySelectorAll(".line"), letters = 0;
@@ -878,7 +695,6 @@
     said.after(cursor);
     end.classList.remove("on");
     moved();
-    jolt();
 
     function say(line, look) {
       var p = document.createElement("p");

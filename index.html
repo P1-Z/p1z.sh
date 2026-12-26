@@ -597,34 +597,42 @@
     await sleep(450);
     hello.parentElement.classList.remove("on");
   }
-  async function prompt(section) {
+  // the moment a reply is done the terminal hands the line back: the next prompt is there, empty,
+  // cursor on it, waiting. it waits while the reply above gets read, then the command is typed
+  async function offer(section, wait) {
     var cmd = section.querySelector(".cmd");
-    var word = cmd.firstChild.data;
+    cmd.dataset.word = cmd.firstChild.data;
     cmd.firstChild.data = "";
     show(cmd);
     cmd.after(cursor);
     moved();
-    await sleep(350);
-    cmd.firstChild.data = word;
+    await sleep(wait);
+  }
+  async function prompt(section) {
+    var cmd = section.querySelector(".cmd");
+    cmd.firstChild.data = cmd.dataset.word;
     await type(cmd, keyGap, true);
     await sleep(300);
   }
-  async function reply(section, last) {
+  async function reply(section) {
     var lines = section.querySelectorAll(".line"), letters = 0;
     for (var l = 0; l < lines.length; l++) {
       letters += lines[l].textContent.length;
       await type(lines[l], printGap);
       await sleep(60);
     }
-    // time to read it before the next prompt starts
-    await sleep(last ? 400 : Math.min(4500, 1500 + letters * 25));
+    return letters;
   }
   (async function () {
     await step(greet);
-    var sections = main.querySelectorAll("section");
+    var sections = main.querySelectorAll("section"), read = 350;
     for (var s = 0; s < sections.length; s++) {
+      await step(offer.bind(null, sections[s], read));
       await step(prompt.bind(null, sections[s]));
-      await step(reply.bind(null, sections[s], s === sections.length - 1));
+      await step(async function () {
+        // how long the next prompt will wait for this reply to be read
+        read = Math.min(4500, 1500 + 25 * await reply(sections[s]));
+      });
     }
     instant = still;
     show(end);

@@ -6,7 +6,7 @@
 <title>p1z</title>
 <meta name="description" content="p1z. 2d + 3d animation, sfx, design, games and tools.">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#101110">
+<meta name="theme-color" content="#000000">
 <meta name="referrer" content="no-referrer">
 <script>document.documentElement.className = "js";</script>
 <link rel="canonical" href="https://p1z.sh/">
@@ -20,79 +20,108 @@
 <link rel="icon" type="image/svg+xml" href="/logo.svg">
 <link rel="apple-touch-icon" href="/icon.png">
 <style>
+  /* black and white, with two colours left in it: yellow for names, red for what matters */
   :root {
-    --bg: #101110;
-    --text: #f2f1ea;
-    --dim: #a9aaa1;
-    --muted: #91938a;
-    --accent: #ffda37;
-    --rule: #34362f;
-    color-scheme: dark;
+    --bg: #000;
+    --text: #fff;
+    --dim: #8f8f8f;
+    --accent: #ffd400;
+    --alert: #ff3b30;
+    --ink: 255 255 255;
   }
   * { box-sizing: border-box; }
-  html { background: var(--bg); -webkit-text-size-adjust: 100%; scroll-padding: 24px; }
+  html {
+    background: var(--bg);
+    -webkit-text-size-adjust: 100%;
+    scroll-padding: 28px 0;
+  }
   body {
     margin: 0;
+    background: var(--bg);
     color: var(--text);
-    font: 16px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font: 16px/1.55 ui-monospace, "Cascadia Mono", "Cascadia Code", Consolas, "SF Mono", Menlo, "DejaVu Sans Mono", monospace;
   }
-  ::selection { background: #65591f; color: #fff; }
-  main { width: min(100% - 64px, 960px); margin: 0 auto; padding: clamp(24px, 5vh, 60px) 0 64px; }
-  h1, h2, h3, p { margin: 0; font: inherit; }
-  section { padding: 18px 0; border-bottom: 1px solid var(--rule); }
-  section:first-child { padding-top: 0; }
-  h2 {
-    font-size: 13px;
-    color: var(--dim);
-    margin-bottom: 10px;
+  ::selection {
+    background: rgb(255 212 0 / 0.31);
+    text-shadow: none;
   }
-  .ps { display: inline-block; color: var(--muted); }
-  .cmd, .typed { white-space: pre-wrap; overflow-wrap: anywhere; }
-  .intro-title, .game-title {
-    font-family: system-ui, sans-serif;
-    font-weight: 700;
-    letter-spacing: -.055em;
-    line-height: 1.02;
+  main {
+    max-width: 78ch;
+    padding: 40px 32px 80px;
   }
-  .intro-title { font-size: clamp(46px, 6vw, 72px); }
-  .intro-title span { color: var(--accent); }
-  .bio, .what { color: var(--dim); }
-  .bio { margin-top: 9px; max-width: 60ch; }
-  .feature {
-    display: grid;
-    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-    align-items: center;
-    gap: clamp(20px, 4vw, 54px);
+  h1, h2, p, dl, dd, ul {
     margin: 0;
+    padding: 0;
+    font: inherit;
   }
-  .feature img { display: block; width: 100%; height: auto; aspect-ratio: 1.7; object-fit: cover; }
-  .game-heading { display: flex; align-items: baseline; gap: 1.25rem; flex-wrap: wrap; }
-  .game-title { font-size: clamp(34px, 4vw, 52px); }
-  .what { margin-top: 10px; max-width: 32ch; }
-  .note { font-size: .8rem; color: var(--muted); margin-top: 8px; }
-  a { color: inherit; text-decoration-color: #71736b; text-underline-offset: 4px; }
-  a:hover, a:focus-visible { color: var(--accent); text-decoration-color: currentColor; }
-  a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
-  .play { color: var(--accent); text-decoration-color: currentColor; white-space: nowrap; padding: 5px 0; }
-  .contacts { display: flex; flex-wrap: wrap; gap: 8px 32px; font-size: 14px; }
-  .row { display: flex; gap: 10px; }
-  .row > :first-child, .dim { color: var(--muted); }
+  ul { list-style: none; }
+
+  .dim, .what, .row > :first-child {
+    color: var(--dim);
+    --ink: 143 143 143;
+  }
+  .name { color: var(--accent); --ink: 255 212 0; }
+  .hot { color: var(--alert); --ink: 255 59 48; }
+  .lit { color: var(--text); --ink: 255 255 255; }
+  .dir { color: #bebebe; --ink: 190 190 190; }
+
+  /* everything glows: each letter is drawn a second time, blurred, underneath itself, in its own colour */
+  main, main * {
+    text-shadow: 0 0 4px rgb(var(--ink) / 0.5), 0 0 12px rgb(var(--ink) / 0.35);
+  }
+  /* scrolling smears: the text is streaked back the way it came for a few frames */
+  main.smear, main.smear * {
+    text-shadow: 0 0 4px rgb(var(--ink) / 0.5), 0 0 12px rgb(var(--ink) / 0.35),
+      0 calc(var(--smear) * 0.1) var(--soft) rgb(var(--ink) / 0.19),
+      0 calc(var(--smear) * 0.3) var(--soft) rgb(var(--ink) / 0.11),
+      0 calc(var(--smear) * 0.5) var(--soft) rgb(var(--ink) / 0.06),
+      0 calc(var(--smear) * 0.7) var(--soft) rgb(var(--ink) / 0.02);
+  }
+
+  /* one block per command */
+  h1, section { margin-bottom: 1.55em; }
+  section.bare { margin-bottom: 0; }
+  .ps { display: inline-block; }
+  .cmd, .typed {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  /* label / value rows */
+  .row {
+    display: grid;
+    grid-template-columns: 11ch 1fr;
+  }
+  .row > a { justify-self: start; }
+
+  /* while the page prints itself, anything not printed yet takes no space */
+  .js main :is(h1, section, li, .line):not(.on) { display: none; }
+
+  /* project rows */
+  .item { margin-bottom: 0.78em; }
+  .item:last-child { margin-bottom: 0; }
+  .links a { margin-right: 2ch; }
+
+  a {
+    color: var(--text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  a:hover {
+    background: var(--text);
+    color: var(--bg);
+    text-decoration: none;
+    text-shadow: none;
+    box-shadow: 0 0 4px rgb(255 255 255 / 0.5), 0 0 12px rgb(255 255 255 / 0.35);
+  }
+  a:focus-visible {
+    outline: 1px solid var(--text);
+    outline-offset: 2px;
+  }
   .copy { user-select: all; }
-  .reply .line:not(.on), .end:not(.on) { display: none; }
-  .bare h2 { margin: 0; }
-  .end .ps { color: var(--accent); text-shadow: 0 0 7px rgb(255 218 55 / .4); }
-  .end:focus-within { outline: 1px dotted var(--muted); outline-offset: 2px; }
-  @media (max-width: 660px) {
-    main { width: calc(100% - 36px); padding: 22px 0 68px; }
-    .feature { grid-template-columns: 1fr; gap: 14px; }
-    .feature img { aspect-ratio: 1.7; }
-    .what { max-width: none; margin-top: 5px; }
-    .contacts { column-gap: 18px; }
-  }
 
   /* the last prompt is a real one: what you type lands here */
   .end {
-    padding: 16px 0;
     position: relative;
     cursor: text;
   }
@@ -158,14 +187,16 @@
     .cursor { animation: none; }
   }
 
-  /* The corner logo can be pulled and springs back on release. */
+  /* the logo lives in the corner. it opens big in the middle of the screen, then jumps to its
+     corner, shrinking on the way. it is rubber: pull it and it stretches and fights back, let go
+     and it snaps home and wobbles */
   .badge {
     position: fixed;
     right: 24px;
     bottom: 24px;
     width: 54px;
     fill: var(--text);
-    opacity: .78;
+    filter: drop-shadow(0 0 4px rgb(255 255 255 / 0.4)) drop-shadow(0 0 12px rgb(255 255 255 / 0.25));
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
@@ -183,48 +214,47 @@
     inset: -14px;
   }
   .js .badge:not(.on) { opacity: 0; pointer-events: none; }
+  /* while it is big it is not in the way: clicks go through it */
+  .badge.intro { pointer-events: none; }
 
   @media (max-width: 480px) {
     body { font-size: 14px; }
-    .contacts { display: grid; gap: 4px; }
-    .row { display: grid; grid-template-columns: 8ch 1fr; }
+    main { padding: 24px 18px 80px; }
     .badge { right: 16px; bottom: 16px; width: 42px; }
   }
 </style>
 </head>
 <body>
 <main>
+  <h1><span class="t">hello friend</span></h1>
+
   <section>
-    <h2><span class="ps">p1z@p1z.sh:~$</span> <span class="cmd">whoami</span></h2>
-    <h1 class="intro-title line">i’m <span>p1z</span>.</h1>
-    <p class="bio line">i make 2d + 3d animation, sfx, design, games, tools. whatever needs making.</p>
+    <h2><span class="ps"><span class="name">p1z@p1z.sh</span>:<span class="dir">~</span>$</span> <span class="cmd">whoami</span></h2>
+    <p class="line">i'm <span class="name">p1z</span>. <span class="dim">i make <span class="lit">2d + 3d animation</span>, <span class="lit">sfx</span>, <span class="lit">design</span>, <span class="lit">games</span>, <span class="lit">tools</span>. whatever needs making.</span></p>
   </section>
 
   <section>
-    <h2><span class="ps">p1z@p1z.sh:~$</span> <span class="cmd">ls games</span></h2>
-    <div class="feature">
-      <img class="line" src="hexcore-field.webp" width="948" height="600" alt="Two drone bays linked across a grassy hex grid, with blue crystals and red nests around the base.">
-      <div>
-        <div class="game-heading">
-          <h3 class="game-title line">Hexcore</h3>
-          <a class="play line" href="https://p1-z.github.io/hexcore-playtest/" aria-label="Play Hexcore">play ↗</a>
+    <h2><span class="ps"><span class="name">p1z@p1z.sh</span>:<span class="dir">~</span>$</span> <span class="cmd">contact</span></h2>
+    <div class="row line"><span>discord</span><span class="copy name">pass_1he_za</span></div>
+    <div class="row line"><span>github</span><a href="https://github.com/P1-Z" rel="noopener noreferrer">github.com/P1-Z</a></div>
+    <div class="row line"><span>ko-fi</span><a href="https://ko-fi.com/p1z" rel="noopener noreferrer">ko-fi.com/p1z</a></div>
+  </section>
+
+  <section>
+    <h2><span class="ps"><span class="name">p1z@p1z.sh</span>:<span class="dir">~</span>$</span> <span class="cmd">ls games</span></h2>
+    <ul>
+      <li class="item">
+        <div class="line name">hexcore</div>
+        <p class="what line">hex base-builder. <span class="hot">early playtest</span>, runs in the browser.</p>
+        <p class="line"><span class="hot">warning:</span> this game is vibecoded.</p>
+        <div class="links line">
+          <a href="https://p1-z.github.io/hexcore-playtest/" rel="noopener noreferrer">play</a>
         </div>
-        <p class="what line">hex base-builder. mine crystals, power your base, and defend it.</p>
-        <p class="note line">early browser playtest · vibecoded</p>
-      </div>
-    </div>
+      </li>
+    </ul>
   </section>
 
-  <section>
-    <h2><span class="ps">p1z@p1z.sh:~$</span> <span class="cmd">contact</span></h2>
-    <div class="contacts">
-      <div class="row line"><span>discord</span><span class="copy">pass_1he_za</span></div>
-      <div class="row line"><span>github</span><a href="https://github.com/P1-Z">github.com/P1-Z</a></div>
-      <div class="row line"><span>ko-fi</span><a href="https://ko-fi.com/p1z">ko-fi.com/p1z</a></div>
-    </div>
-  </section>
-
-  <p class="line end"><span class="ps">p1z@p1z.sh:~$</span> <span class="typed"></span><span class="cursor"></span></p>
+  <p class="line end"><span class="ps"><span class="name">p1z@p1z.sh</span>:<span class="dir">~</span>$</span> <span class="typed"></span><span class="cursor"></span></p>
 </main>
 <div class="badge" aria-hidden="true"><svg viewBox="0 0 127.31 105">
   <polygon points="127.31 70 66.69 105 66.69 35 127.31 0 127.31 70"/>
@@ -243,10 +273,12 @@
   var still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var instant = still;
   var wake = null;
+  var ready = false;    // the visible prompt accepts input
+  var demo = true;
   var running = false;  // a typed command is printing its answer
 
   // what each command prints, kept aside so it can be printed again when somebody types it
-  var book = Object.create(null);
+  var book = {};
   main.querySelectorAll("section").forEach(function (section) {
     var copy = section.cloneNode(true);
     copy.querySelector("h2").remove();
@@ -259,7 +291,7 @@
   }
   // a key or a click finishes the prompt or the reply that is showing, and only that one
   function skip(e) {
-    if (!running) return;
+    if (ready && !running && !(demo && e.type === "pointerdown" && !end.contains(e.target))) return;
     if (e.target.closest && e.target.closest(".badge, a")) return;
     instant = true;
     if (wake) wake();
@@ -326,6 +358,13 @@
       { clipPath: "inset(-1em 0% -1em -1em)", filter: "brightness(1)" }
     ], { duration: cells * 12, easing: "steps(" + cells + ", end)" });
   }
+  // somebody typing without hurrying: uneven gaps, a beat after each word, the odd hesitation
+  function keyGap(prev) {
+    var ms = 80 + Math.random() * 70;
+    if (prev === " ") ms += 50 + Math.random() * 60;
+    if (Math.random() < 0.07) ms += 160;
+    return ms;
+  }
   // the machine answering: quicker, but slow enough to read along with
   function printGap() { return 12 + Math.random() * 8; }
 
@@ -351,43 +390,92 @@
       }
     }
   }
-  // Spring motion for the draggable corner logo.
+  // backspace it away, quicker and steadier than typing
+  async function erase(el) {
+    var node = el.firstChild;
+    while (node.data.length) {
+      node.data = node.data.slice(0, -1);
+      moved(true);
+      await sleep(32 + Math.random() * 18);
+    }
+  }
+
+  // the logo. where it is = its corner + an offset, and the offset is on a spring towards a goal:
+  // the middle of the screen while it is big, its corner after that. its size is on a spring as
+  // well, and so is its shape: it stretches along the way it is pulled or flying, then wobbles back
+  var mode = still ? "home" : "middle";
   var posX = 0, posY = 0, velX = 0, velY = 0, goalX = 0, goalY = 0;
+  var grow = 0, growVel = 0, growGoal = 0;   // size: e^grow times the size it has in its corner
   var bend = 0, bendVel = 0, axis = 0;       // how much longer it is along axis (under 0: squashed)
-  var lag = 0, grip = null, snap = false, struck = false, live = false, tickT = 0;
+  var lag = 0, grip = null, snap = false, landing = false, struck = false, live = false, tickT = 0;
   var wallX = 0, wallY = 0, closing = false;   // how far it is from the edges of the screen; is it on its way in
   function place() {
-    var y = posY + lag;
+    var y = posY + lag, size = Math.exp(grow);
     var how = posX || y ? "translate(" + posX.toFixed(1) + "px, " + y.toFixed(1) + "px)" : "";
     if (bend) {
       // longer one way, thinner the other
       var long = Math.max(0.4, 1 + bend), thin = Math.pow(long, -0.6);
       var turn = (axis * 180 / Math.PI).toFixed(1);
-      how += " rotate(" + turn + "deg) scale(" + long.toFixed(4) + ", " + thin.toFixed(4) + ") rotate(" + -turn + "deg)";
+      how += " rotate(" + turn + "deg) scale(" + (size * long).toFixed(4) + ", " + (size * thin).toFixed(4) + ") rotate(" + -turn + "deg)";
+    } else if (grow) {
+      how += " scale(" + size.toFixed(4) + ")";
     }
     badge.style.transform = how;
+  }
+  function aim() {
+    if (mode === "home") {
+      goalX = goalY = growGoal = 0;
+      return;
+    }
+    // its middle stays put however it is stretched, so this finds the middle of its corner spot
+    var box = badge.getBoundingClientRect();
+    var midX = box.left + box.width / 2 - posX, midY = box.top + box.height / 2 - posY - lag;
+    var wide = document.documentElement.clientWidth, tall = document.documentElement.clientHeight;
+    var big = Math.min(420, wide * 0.62, tall * 0.5 * badge.offsetWidth / badge.offsetHeight);
+    goalX = wide / 2 - midX;
+    goalY = tall / 2 - midY;
+    growGoal = Math.log(Math.max(1, big / badge.offsetWidth));
+    if (mode === "wind") {
+      // leaning back and swelling a little before it jumps
+      goalX *= 1.05;
+      goalY *= 1.05;
+      growGoal += 0.07;
+    }
   }
   function tick(now) {
     var left = Math.min(0.05, Math.max(0, (now - tickT) / 1000));
     tickT = now;
+    aim();
     if (grip) {
       live = false;
       return;
     }
-    var pull = snap ? 1800 : 380, drag = snap ? 30 : 27;
+    // let go of, it is a stretched band: stiff, fast, a quick twang. jumping to its corner it is
+    // slower, quicker sideways than down so the path curves, and it shrinks a beat behind, so it
+    // is down to size just as it gets there
+    var pullX = snap ? 1800 : landing ? 70 : 380, pullY = snap ? 1800 : landing ? 52 : 380;
+    var drag = snap ? 30 : landing ? 14 : 27;
+    var swell = landing ? 40 : 380, hush = landing ? 8.2 : 27;
     while (left > 0) {
       var dt = Math.min(left, 0.004);
       left -= dt;
-      velX += (-pull * (posX - goalX) - drag * velX) * dt;
-      velY += (-pull * (posY - goalY) - drag * velY) * dt;
+      velX += (-pullX * (posX - goalX) - drag * velX) * dt;
+      velY += (-pullY * (posY - goalY) - drag * velY) * dt;
       posX += velX * dt;
       posY += velY * dt;
+      growVel += (-swell * (grow - growGoal) - hush * growVel) * dt;
+      grow += growVel * dt;
       // moving fast stretches it along the way it is going; the stretch is springy, so when it
       // stops it squashes back past its own shape and wobbles
       var speed = Math.hypot(velX, velY);
       if (speed > 60 && !struck) axis = Math.atan2(velY, velX);
       bendVel += (-700 * (bend - Math.min(0.3, speed / 9000)) - 16 * bendVel) * dt;
       bend += bendVel * dt;
+      // hitting its corner squashes it
+      if (landing && !struck && Math.hypot(posX - goalX, posY - goalY) < 14) {
+        struck = true;
+        bendVel -= 7;
+      }
       if (snap) {
         // snapping back, it squashes as it shoots through its spot, and bounces off the edges
         // of the screen instead of flying out of it
@@ -402,12 +490,14 @@
       }
     }
     var there = Math.abs(posX - goalX) < 0.3 && Math.abs(posY - goalY) < 0.3 && Math.abs(velX) < 6 && Math.abs(velY) < 6
-      && Math.abs(bend) < 0.004 && Math.abs(bendVel) < 0.06;
+      && Math.abs(grow - growGoal) < 0.003 && Math.abs(growVel) < 0.03 && Math.abs(bend) < 0.004 && Math.abs(bendVel) < 0.06;
     if (there) {
       posX = goalX;
       posY = goalY;
-      velX = velY = bend = bendVel = 0;
+      grow = growGoal;
+      velX = velY = growVel = bend = bendVel = 0;
       snap = struck = false;
+      if (mode === "home") landing = false;
     }
     place();
     if (there) live = false;
@@ -415,8 +505,10 @@
   }
   function stir() {
     if (still) {
+      aim();
       posX = goalX;
       posY = goalY;
+      grow = growGoal;
       bend = 0;
       place();
     } else if (!live && !grip) {
@@ -425,7 +517,29 @@
       requestAnimationFrame(tick);
     }
   }
+  // leans back, then jumps to its corner
+  function crouch() {
+    if (mode !== "middle") return;
+    mode = "wind";
+    stir();
+  }
+  function leap() {
+    if (mode === "home") return;
+    mode = "home";
+    landing = true;
+    badge.classList.remove("intro");
+    stir();
+  }
+  addEventListener("resize", stir);
+  // there from the first moment, big, in the middle (it pops up to full size)
+  if (!still) badge.classList.add("intro");
+  aim();
+  posX = goalX;
+  posY = goalY;
+  grow = growGoal - (still ? 0 : 0.22);
+  place();
   badge.classList.add("on");
+  stir();
 
   // pulling it stretches it: the further it is pulled the harder it fights, so it trails behind
   // the pointer, never goes far, and gets longer and thinner towards the pointer. let go and it snaps back
@@ -433,8 +547,9 @@
   function stretch(far) { return reach * (1 - 1 / (far * give / reach + 1)); }
   function unstretch(near) { return near >= reach - 1 ? 1e5 : (reach / give) * (1 / (1 - near / reach) - 1); }
   badge.addEventListener("pointerdown", function (e) {
-    if (e.button || grip) return;
+    if (e.button || grip || mode !== "home") return;
     e.preventDefault();
+    aim();
     // how far the pointer would have had to pull to get it where it already is
     var offX = posX - goalX, offY = posY - goalY, near = Math.hypot(offX, offY);
     var far = unstretch(near), scale = near ? far / near : 0;
@@ -445,6 +560,7 @@
   });
   badge.addEventListener("pointermove", function (e) {
     if (!grip || e.pointerId !== grip.id) return;
+    aim();
     var pullX = e.clientX - grip.x, pullY = e.clientY - grip.y, far = Math.hypot(pullX, pullY);
     var out = stretch(far), scale = far ? out / far : 0;
     posX = goalX + pullX * scale;
@@ -467,6 +583,46 @@
   badge.addEventListener("pointerup", letGo);
   badge.addEventListener("pointercancel", letGo);
 
+  // the page prints itself in steps: a greeting, then each prompt and each reply. a key or a
+  // click finishes the step that is showing, and the next one starts again at its own pace
+  async function step(work) {
+    instant = still;
+    return work();
+  }
+  async function greet() {
+    var hello = main.querySelector("h1 .t");
+    hello.after(cursor);
+    moved();
+    var text = hello.firstChild.data;
+    hello.firstChild.data = "";
+    show(hello);
+    // the logo has the screen to itself for a moment, then jumps to its corner. the typing starts as it lands
+    await sleep(1000);
+    crouch();
+    await sleep(220);
+    leap();
+    await sleep(600);
+    hello.firstChild.data = text;
+    await type(hello, keyGap, true);
+    await sleep(1200);
+    await erase(hello);
+    await sleep(450);
+    hello.parentElement.classList.remove("on");
+  }
+  async function prompt(section) {
+    var cmd = section.querySelector(".cmd");
+    await type(cmd, keyGap, true);
+    await sleep(300);
+  }
+  async function reply(section) {
+    var lines = section.querySelectorAll(".line"), letters = 0;
+    for (var l = 0; l < lines.length; l++) {
+      letters += lines[l].textContent.length;
+      await type(lines[l], printGap);
+      if (l + 1 < lines.length) await sleep(60);
+    }
+    return letters;
+  }
   function openPrompt() {
     instant = still;
     show(end);
@@ -474,8 +630,29 @@
     typed.after(cursor);
     moved();
     paint();
+    ready = true;
   }
-  openPrompt();
+  function takePrompt() {
+    if (!ready || !demo) return;
+    demo = false;
+    if (wake) wake();
+  }
+  (async function () {
+    await step(greet);
+    var sections = main.querySelectorAll("section"), read = 350;
+    for (var s = 0; s < sections.length; s++) {
+      openPrompt();
+      await sleep(read);
+      if (!demo) return;
+      ready = false;
+      end.classList.remove("on");
+      await step(prompt.bind(null, sections[s]));
+      var letters = await step(reply.bind(null, sections[s]));
+      read = Math.min(4500, 1500 + 25 * letters);
+    }
+    demo = false;
+    openPrompt();
+  })();
 
   // from here the prompt is yours. keys land in a box nobody can see (a phone needs one to
   // open its keyboard: tap the prompt) and the line on screen shows what is in it
@@ -488,17 +665,20 @@
   keys.setAttribute("autocomplete", "off");
   keys.setAttribute("autocorrect", "off");
   end.append(keys);
+  keys.addEventListener("focus", takePrompt);
+  end.addEventListener("pointerdown", takePrompt);
   end.addEventListener("click", function () { keys.focus(); });
 
   function echo() {
-    if (running || typed.textContent === keys.value) return;
+    if (!ready || running || typed.textContent === keys.value) return;
+    takePrompt();
     typed.textContent = keys.value;
     moved(true);
     end.scrollIntoView({ block: "nearest" });
   }
   keys.addEventListener("input", echo);
   addEventListener("keydown", function (e) {
-    if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+    if (!ready || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
     if (e.key === "Enter") {
       if (e.target.closest && e.target.closest("a")) return;
       e.preventDefault();
@@ -519,6 +699,7 @@
   // the typed line stays where it is, its answer prints under it, and a fresh prompt follows
   async function run() {
     if (running) return;
+    takePrompt();
     running = true;
     instant = still;
     var text = keys.value;
@@ -533,7 +714,7 @@
     said.textContent = text;
     head.append(end.querySelector(".ps").cloneNode(true), " ", said);
     block.append(head);
-    block.className = "reply";
+    block.className = "on";
     end.before(block);
     said.after(cursor);
     end.classList.remove("on");
@@ -574,18 +755,31 @@
     end.scrollIntoView({ block: "nearest" });
   }
 
-  // The corner logo settles after the viewport scrolls.
+  // scrolling carries the logo along for a moment, then it drifts back to where it was.
+  // the text is where it should be at once, with a streak back towards where it came from
+  // that is as long as the jump (a row and a quarter at most) and shrinks to nothing
   if (!still) {
-    var lastY = scrollY, lastT = 0, drifting = false;
+    var smear = 0, lastY = scrollY, lastT = 0, drifting = false;
+    var streak = 1.25 * (parseFloat(getComputedStyle(main).lineHeight) || 25);
     function drift(now) {
       var y = scrollY, dt = Math.max(0, Math.min(50, now - lastT));
       lag += lastY - y;
+      smear += y - lastY;
       lastY = y;
       lastT = now;
       lag = Math.max(-46, Math.min(46, lag)) * Math.pow(0.9, dt / 16.7);
+      smear = Math.max(-streak, Math.min(streak, smear)) * Math.exp(-dt / 40);
+      if (Math.abs(smear) < 0.75) {
+        smear = 0;
+        main.classList.remove("smear");
+      } else {
+        main.style.setProperty("--smear", smear.toFixed(1) + "px");
+        main.style.setProperty("--soft", (Math.abs(smear) * 0.12).toFixed(1) + "px");
+        main.classList.add("smear");
+      }
       if (Math.abs(lag) < 0.1) lag = 0;
       place();
-      if (!lag) {
+      if (!lag && !smear) {
         drifting = false;
         return;
       }

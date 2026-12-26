@@ -33,7 +33,7 @@
   html {
     background: var(--bg);
     -webkit-text-size-adjust: 100%;
-    scroll-padding: 28px 0 84px;
+    scroll-padding: 28px 0;
   }
   body {
     margin: 0;
@@ -191,7 +191,7 @@
      and it snaps home and wobbles */
   .badge {
     position: fixed;
-    left: 24px;
+    right: 24px;
     bottom: 24px;
     width: 54px;
     fill: var(--text);
@@ -219,8 +219,7 @@
   @media (max-width: 480px) {
     body { font-size: 14px; }
     main { padding: 24px 18px 80px; }
-    html { scroll-padding: 28px 0 64px; }
-    .badge { left: 16px; bottom: 16px; width: 42px; }
+    .badge { right: 16px; bottom: 16px; width: 42px; }
   }
 </style>
 </head>
@@ -474,7 +473,7 @@
           bendVel -= Math.min(8, speed / 350);
         }
         closing = inward;
-        if (posX < -wallX) { posX = -wallX; velX *= -0.35; }
+        if (posX > wallX) { posX = wallX; velX *= -0.35; }
         if (posY > wallY) { posY = wallY; velY *= -0.35; }
       }
     }
@@ -563,7 +562,7 @@
     grip = null;
     badge.classList.remove("held");
     var edge = getComputedStyle(badge);
-    wallX = parseFloat(edge.left) || 0;
+    wallX = parseFloat(edge.right) || 0;
     wallY = parseFloat(edge.bottom) || 0;
     closing = struck = false;
     snap = true;

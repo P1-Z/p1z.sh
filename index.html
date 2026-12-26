@@ -28,6 +28,8 @@
     --accent: #ffd400;
     --alert: #ff3b30;
     --ink: 255 255 255;
+    --fringe: 0.7px;
+    --edge: 0.5;
   }
   * { box-sizing: border-box; }
   html {
@@ -59,19 +61,23 @@
   .dim, .what, .row > :first-child {
     color: var(--dim);
     --ink: 143 143 143;
+    --edge: 0.22;
   }
-  .name { color: var(--accent); --ink: 255 212 0; }
-  .hot { color: var(--alert); --ink: 255 59 48; }
-  .lit { color: var(--text); --ink: 255 255 255; }
+  .name { color: var(--accent); --ink: 255 212 0; --edge: 0.5; }
+  .hot { color: var(--alert); --ink: 255 59 48; --edge: 0.5; }
+  .lit { color: var(--text); --ink: 255 255 255; --edge: 0.5; }
   .dir { color: #bebebe; --ink: 190 190 190; }
 
-  /* everything glows: each letter is drawn a second time, blurred, underneath itself, in its own colour */
+  /* everything glows: each letter is drawn a second time, blurred, underneath itself, in its own colour.
+     and like on an old tube the colours do not quite line up: a red edge on one side, a blue one on the other */
   main, main * {
-    text-shadow: 0 0 4px rgb(var(--ink) / 0.5), 0 0 12px rgb(var(--ink) / 0.35);
+    text-shadow: calc(-1 * var(--fringe)) 0 0 rgb(255 0 60 / var(--edge)), var(--fringe) 0 0 rgb(0 150 255 / var(--edge)),
+      0 0 4px rgb(var(--ink) / 0.5), 0 0 12px rgb(var(--ink) / 0.35);
   }
   /* scrolling smears: the text is streaked back the way it came for a few frames */
   main.smear, main.smear * {
-    text-shadow: 0 0 4px rgb(var(--ink) / 0.5), 0 0 12px rgb(var(--ink) / 0.35),
+    text-shadow: calc(-1 * var(--fringe)) 0 0 rgb(255 0 60 / var(--edge)), var(--fringe) 0 0 rgb(0 150 255 / var(--edge)),
+      0 0 4px rgb(var(--ink) / 0.5), 0 0 12px rgb(var(--ink) / 0.35),
       0 calc(var(--smear) * 0.1) var(--soft) rgb(var(--ink) / 0.19),
       0 calc(var(--smear) * 0.3) var(--soft) rgb(var(--ink) / 0.11),
       0 calc(var(--smear) * 0.5) var(--soft) rgb(var(--ink) / 0.06),
@@ -216,6 +222,107 @@
   /* while it is big it is not in the way: clicks go through it */
   .badge.intro { pointer-events: none; }
 
+  /* an old screen: faint static that never sits still, and a brightness that is not quite steady */
+  .grain, .flicker {
+    position: fixed;
+    pointer-events: none;
+    z-index: 5;
+  }
+  .grain {
+    inset: -128px;
+    background-size: 128px 128px;
+    opacity: 0.09;
+    will-change: transform;
+    animation: grain 0.56s steps(1) infinite;
+  }
+  @keyframes grain {
+    0% { transform: translate(0, 0); }
+    12.5% { transform: translate(-37px, 51px); }
+    25% { transform: translate(64px, -23px); }
+    37.5% { transform: translate(-90px, -77px); }
+    50% { transform: translate(19px, 102px); }
+    62.5% { transform: translate(111px, 33px); }
+    75% { transform: translate(-58px, -9px); }
+    87.5% { transform: translate(42px, -110px); }
+  }
+  .flicker {
+    inset: 0;
+    background: #000;
+    opacity: 0;
+    animation: flicker 2.3s linear infinite;
+  }
+  @keyframes flicker {
+    0% { opacity: 0; }
+    7% { opacity: 0.05; }
+    13% { opacity: 0.01; }
+    21% { opacity: 0.06; }
+    28% { opacity: 0.02; }
+    36% { opacity: 0; }
+    44% { opacity: 0.045; }
+    52% { opacity: 0.01; }
+    61% { opacity: 0.07; }
+    68% { opacity: 0; }
+    77% { opacity: 0.035; }
+    85% { opacity: 0.055; }
+    93% { opacity: 0.015; }
+    100% { opacity: 0; }
+  }
+  /* a command going in knocks the picture sideways for a moment and pulls its colours apart */
+  main.jolt {
+    --fringe: 2.4px;
+    --edge: 0.5;
+    animation: jolt 0.2s steps(1);
+  }
+  @keyframes jolt {
+    0% { transform: translate(-4px, 0) skewX(-2deg); }
+    22% { transform: translate(3px, 1px); }
+    45% { transform: translate(-2px, 0) skewX(1deg); }
+    70% { transform: translate(1px, 0); }
+    100% { transform: none; }
+  }
+  /* switching on: a bright line across the middle of a black screen, which then opens up into the picture */
+  .tube { display: none; }
+  .js .tube {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    pointer-events: none;
+  }
+  .tube::before, .tube::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 50%;
+    background: #000;
+    animation: shut 0.7s forwards;
+  }
+  .tube::before { top: 0; transform-origin: top; }
+  .tube::after { bottom: 0; transform-origin: bottom; }
+  .tube i {
+    position: absolute;
+    inset: 0;
+    background: #fff;
+    box-shadow: 0 0 24px 6px rgb(255 255 255 / 0.6);
+    transform: scale(0, 0.004);
+    animation: line 0.7s forwards;
+  }
+  @keyframes shut {
+    0%, 32% { transform: scaleY(1); animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1); }
+    82%, 100% { transform: scaleY(0); }
+  }
+  @keyframes line {
+    0% { transform: scale(0, 0.004); opacity: 0.9; animation-timing-function: cubic-bezier(0.3, 0.8, 0.3, 1); }
+    22% { transform: scale(1, 0.004); opacity: 0.9; }
+    32% { transform: scale(1, 0.004); opacity: 0.9; animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1); }
+    82%, 100% { transform: scale(1, 1); opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .grain, .flicker, main.jolt { animation: none; }
+    .js .tube { display: none; }
+  }
+
   @media (max-width: 480px) {
     body { font-size: 14px; }
     main { padding: 24px 18px 80px; }
@@ -224,6 +331,7 @@
 </style>
 </head>
 <body>
+<div class="tube" aria-hidden="true"><i></i></div>
 <main>
   <h1><span class="t">hello friend</span></h1>
 
@@ -262,6 +370,8 @@
   <polygon points="0 34.46 7 38.5 7 28.5 0 24.46 0 34.46"/>
   <polygon points="37.04 78.76 22.2 70.2 22.2 65.03 37.04 73.6 37.04 78.76"/>
 </svg></div>
+<div class="grain" aria-hidden="true"></div>
+<div class="flicker" aria-hidden="true"></div>
 <script>
 (function () {
   var main = document.querySelector("main");
@@ -354,7 +464,7 @@
     return ms;
   }
   // the machine answering: quicker, but slow enough to read along with
-  function printGap() { return 22 + Math.random() * 14; }
+  function printGap() { return 12 + Math.random() * 8; }
 
   // empties every piece of text inside el, shows el, then fills the text back in a letter at a time,
   // the cursor riding along at the end of it
@@ -527,7 +637,9 @@
   grow = growGoal - (still ? 0 : 0.22);
   place();
   badge.classList.add("on");
-  stir();
+  // it pops up as the screen comes on
+  if (still) stir();
+  else setTimeout(stir, 260);
 
   // pulling it stretches it: the further it is pulled the harder it fights, so it trails behind
   // the pointer, never goes far, and gets longer and thinner towards the pointer. let go and it snaps back
@@ -571,6 +683,36 @@
   badge.addEventListener("pointerup", letGo);
   badge.addEventListener("pointercancel", letGo);
 
+  // static: one small tile of random specks, mostly dark. the stylesheet throws it around
+  var grain = document.querySelector(".grain");
+  try {
+    var tile = document.createElement("canvas");
+    tile.width = tile.height = 128;
+    var pen = tile.getContext("2d"), dots = pen.createImageData(128, 128);
+    for (var d = 0; d < dots.data.length; d += 4) {
+      var speck = Math.random();
+      dots.data[d] = dots.data[d + 1] = dots.data[d + 2] = 255;
+      dots.data[d + 3] = 255 * speck * speck * speck * speck;
+    }
+    pen.putImageData(dots, 0, 0);
+    grain.style.backgroundImage = "url(" + tile.toDataURL() + ")";
+  } catch (err) {}
+  // the screen is on by now; the cover that switched it on can go
+  setTimeout(function () {
+    var tube = document.querySelector(".tube");
+    if (tube) tube.remove();
+  }, 1200);
+  // a command going in jolts the picture
+  function jolt() {
+    if (still) return;
+    main.classList.remove("jolt");
+    void main.offsetWidth;
+    main.classList.add("jolt");
+  }
+  main.addEventListener("animationend", function (e) {
+    if (e.target === main) main.classList.remove("jolt");
+  });
+
   // the page prints itself in steps: a greeting, then each prompt and each reply. a key or a
   // click finishes the step that is showing, and the next one starts again at its own pace
   async function step(work) {
@@ -585,7 +727,7 @@
     hello.firstChild.data = "";
     show(hello);
     // the logo has the screen to itself for a moment, then jumps to its corner. the typing starts as it lands
-    await sleep(1000);
+    await sleep(1500);
     crouch();
     await sleep(220);
     leap();
@@ -608,6 +750,7 @@
     cmd.firstChild.data = word;
     await type(cmd, keyGap, true);
     await sleep(300);
+    jolt();
   }
   async function reply(section, last) {
     var lines = section.querySelectorAll(".line"), letters = 0;
@@ -617,7 +760,7 @@
       await sleep(60);
     }
     // time to read it before the next prompt starts
-    await sleep(last ? 400 : Math.min(2000, 600 + letters * 12));
+    await sleep(last ? 400 : Math.min(4500, 1500 + letters * 25));
   }
   (async function () {
     await step(greet);
@@ -695,6 +838,7 @@
     said.after(cursor);
     end.classList.remove("on");
     moved();
+    jolt();
 
     function say(line, look) {
       var p = document.createElement("p");

@@ -53,6 +53,7 @@
     justify-content: space-between;
     gap: 56px;
     padding: 40px 116px 40px 32px;
+    touch-action: pan-y pinch-zoom;   /* a finger going sideways is not scrolling: it is playing with the page */
     overflow-x: clip;   /* the pictures have room to swell, but not past the edge of a phone */
   }
   h1, h2, p, dl, dd, ul {
@@ -95,7 +96,7 @@
   .row > a { justify-self: start; }
 
   /* a game: its picture is drawn in dots on a canvas; the plain one is for when that cannot be */
-  .game { display: block; color: inherit; text-decoration: none; }
+  .game { display: block; color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
   .game > .ink { display: block; }
   .play { margin-left: 1ch; text-decoration: underline; text-underline-offset: 3px; }
   .pic { position: relative; z-index: 3; display: block; margin-bottom: 12px; }
@@ -153,12 +154,22 @@
     text-decoration: underline;
     text-underline-offset: 3px;
   }
-  a:not(.game):hover, .game:hover .play, .game:focus-visible .play {
+  .game.touched .play, .game:focus-visible .play {
     background: var(--text);
     color: var(--bg);
     text-decoration: none;
     text-shadow: none;
     box-shadow: 0 0 4px rgb(255 255 255 / 0.5), 0 0 12px rgb(255 255 255 / 0.35);
+  }
+  /* only with a mouse: after a finger this would stay on */
+  @media (hover: hover) {
+    a:not(.game):hover, .game:hover .play {
+      background: var(--text);
+      color: var(--bg);
+      text-decoration: none;
+      text-shadow: none;
+      box-shadow: 0 0 4px rgb(255 255 255 / 0.5), 0 0 12px rgb(255 255 255 / 0.35);
+    }
   }
   a:focus-visible {
     outline: 1px solid var(--text);
@@ -272,6 +283,18 @@
     setTimeout(function () { el.classList.remove("wet"); undo.forEach(function (back) { back(); }); }, at + 300);   // plain text again
     return at;
   }
+
+  // ---- a finger that slides over the page does what the mouse does. touch events, because
+  // pointer events stop as soon as the page scrolls. everybody who listens gets the finger's
+  // place, or nothing once it is gone
+  var fingers = [], loaded = false;
+  ["touchstart", "touchmove", "touchend", "touchcancel"].forEach(function (type) {
+    addEventListener(type, function (e) {
+      if (!loaded || badge.contains(e.target)) return;
+      var finger = e.touches[0];
+      fingers.forEach(function (tell) { tell(finger, type === "touchstart"); });
+    }, { passive: true });
+  });
 
   // ---- the pictures, made of dots, drawn by the graphics chip. each has two sets of colours:
   // the page's own (white, grey, yellow, red) and its real ones. the lines that roll down the
@@ -559,7 +582,20 @@
       spot(e, !over && near < 0.05);
       over = true;
     });
-    link.addEventListener("pointerleave", function () { over = down = false; });
+    link.addEventListener("pointerleave", function (e) {
+      down = false;
+      if (e.pointerType !== "touch") over = false;
+    });
+    // a finger: pressed in where it lands, and as soon as it slides the picture comes up under it
+    var landX = 0, landY = 0;
+    fingers.push(function (finger, landed) {
+      var edge = link.getBoundingClientRect(), was = over;
+      over = !!finger && finger.clientX >= edge.left && finger.clientX <= edge.right && finger.clientY >= edge.top && finger.clientY <= edge.bottom;
+      link.classList.toggle("touched", over);
+      if (landed) { landX = finger.clientX; landY = finger.clientY; }
+      if (!over || Math.hypot(finger.clientX - landX, finger.clientY - landY) > 8) down = false;
+      if (over) spot(finger, !was && near < 0.05);
+    });
     link.addEventListener("pointerdown", function (e) { if (!e.button) { spot(e); down = true; } });
     addEventListener("pointerup", function () { down = false; });
     addEventListener("pointercancel", function () { down = false; });
@@ -567,7 +603,7 @@
     // reached with the keyboard: from the middle
     link.addEventListener("focus", function () { if (link.matches(":focus-visible")) { goalX = goalY = 0.5; over = true; } });
     link.addEventListener("blur", function () { over = down = false; });
-    addEventListener("pageshow", function () { over = down = false; });
+    addEventListener("pageshow", function () { over = down = false; link.classList.remove("touched"); });
     addEventListener("resize", function () { if (cols) { beam.fit(); measure(); draw(performance.now()); } });
     // no graphics chip to be had: the plain picture is there
     canvas.addEventListener("webglcontextlost", function () { cols = 0; canvas.remove(); box.classList.remove("dots"); });
@@ -610,27 +646,43 @@
     }
     find();
     addEventListener("resize", find);
-    addEventListener("pointermove", function (e) {
-      if (e.pointerType === "touch") return;
-      var now = performance.now();
+    // everything within reach of the way from the last place to this one, in the order it was passed
+    function pass(from, to, reach, took, finger) {
+      var now = performance.now(), wayX = to.pageX - from.pageX, wayY = to.pageY - from.pageY, long = wayX * wayX + wayY * wayY;
       letters.forEach(function (l) {
-        var near = Math.hypot(l.x + l.w / 2 - e.pageX, (l.y + l.h / 2 - e.pageY) * 1.2) < 30;
-        if (near && !l.near && now - l.t > 400 && !(l.link && l.link.matches(":hover"))) {
+        var x = l.x + l.w / 2 - from.pageX, y = l.y + l.h / 2 - from.pageY;
+        var along = long ? Math.max(0, Math.min(1, (x * wayX + y * wayY) / long)) : 0;
+        var near = Math.hypot(x - wayX * along, (y - wayY * along) * 1.2) < reach;
+        if (near && !l.near && now - l.t > 400 && (finger || !(l.link && l.link.matches(":hover")))) {
           l.t = now;
           var b = document.createElement("i");
           b.className = "blot";
-          b.style.cssText = "left:" + l.x + "px;top:" + l.y + "px;width:" + l.w + "px;height:" + l.h + "px;--ink:" + l.ink + ";animation-delay:" + (Math.random() * 60).toFixed(0) + "ms";
+          b.style.cssText = "left:" + l.x + "px;top:" + l.y + "px;width:" + l.w + "px;height:" + l.h + "px;--ink:" + l.ink + ";animation-delay:" + (along * took + Math.random() * 60).toFixed(0) + "ms";
           b.addEventListener("animationend", function () { b.remove(); });
           layer.append(b);
         }
         l.near = near;
       });
-    }, { passive: true });
+    }
+    addEventListener("pointermove", function (e) { if (e.pointerType !== "touch") pass(e, e, 30, 0); }, { passive: true });
+    // a fingertip hides what is under it, so it reaches further than the mouse. phones report a
+    // finger that scrolls only now and then: the gaps are filled in
+    var past = null, pastT = 0;
+    fingers.push(function (finger, landed) {
+      if (!finger) {
+        past = null;
+        letters.forEach(function (l) { l.near = false; });
+        return;
+      }
+      var here = { pageX: finger.pageX, pageY: finger.pageY }, now = performance.now();
+      pass(landed || !past ? here : past, here, 46, Math.min(200, now - pastT), true);
+      past = here;
+      pastT = now;
+    });
   }
 
   // somebody types a greeting, and that is what loads the page: you line after line, the two
   // pictures next to it, their words after them. a key or a click skips the typing
-  var loaded = false;
   var pictures = Array.prototype.map.call(main.querySelectorAll(".pic"), picture);
   function load() {
     if (loaded) return;

@@ -196,11 +196,12 @@
   /* while it is big it is not in the way: clicks go through it */
   .badge.intro { pointer-events: none; }
 
-  /* narrow: the games first, next to each other, then the rest */
+  /* narrow: you first, then the games, next to each other */
   @media (max-width: 860px) {
     main { display: flex; flex-direction: column; gap: 30px; padding: 28px 24px 90px; }
-    .games { order: -1; grid-template-columns: 1fr 1fr; gap: 18px 16px; }
+    .games { grid-template-columns: 1fr 1fr; gap: 18px 16px; }
     .games > p { grid-column: 1 / 3; }
+    .badge { z-index: 4; }   /* the pictures scroll past under the logo */
   }
   @media (max-width: 480px) {
     .games { gap: 16px 12px; }

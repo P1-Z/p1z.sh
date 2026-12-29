@@ -45,9 +45,15 @@
     background: rgb(255 212 0 / 0.31);
     text-shadow: none;
   }
+  /* you on the left, the games on the right, both there from the first moment */
   main {
-    max-width: 78ch;
-    padding: 40px 32px 80px;
+    --pic: clamp(300px, min(37vw, (100vh - 322px) * 0.952), 620px);
+    display: grid;
+    grid-template-columns: minmax(0, 64ch) var(--pic);
+    justify-content: space-between;
+    gap: 56px;
+    padding: 40px 116px 40px 32px;
+    overflow-x: clip;   /* the pictures have room to swell, but not past the edge of a phone */
   }
   h1, h2, p, dl, dd, ul {
     margin: 0;
@@ -78,14 +84,8 @@
       0 calc(var(--smear) * 0.7) var(--soft) rgb(var(--ink) / 0.02);
   }
 
-  /* one block per command */
-  h1, section { margin-bottom: 1.55em; }
-  section.bare { margin-bottom: 0; }
-  .ps { display: inline-block; }
-  .cmd, .typed {
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-  }
+  h1, .me > p { margin-bottom: 1.55em; }
+  .games { display: grid; gap: 22px; align-content: start; }
 
   /* label / value rows */
   .row {
@@ -94,20 +94,64 @@
   }
   .row > a { justify-self: start; }
 
-  /* while the page prints itself, anything not printed yet takes no space */
-  .js main :is(h1, section, li, .line):not(.on) { display: none; }
+  /* a game: its picture is drawn in dots on a canvas; the plain one is for when that cannot be */
+  .game { display: block; color: inherit; text-decoration: none; }
+  .game > .ink { display: block; }
+  .play { margin-left: 1ch; text-decoration: underline; text-underline-offset: 3px; }
+  .pic { position: relative; z-index: 3; display: block; margin-bottom: 12px; }
+  .pic img { display: block; width: 100%; height: auto; }
+  /* bigger than its box: hovered, the picture swells out over the edges */
+  .pic canvas { position: absolute; z-index: 1; pointer-events: none; }
+  .js .pic:not(.on) img, .pic.dots img { visibility: hidden; }
 
-  /* project rows */
-  .item { margin-bottom: 0.78em; }
-  .item:last-child { margin-bottom: 0; }
-  .links a { margin-right: 2ch; }
+  /* the lines that keep refreshing the page: one layer dims, one heats up whatever they run over.
+     the pictures lie on top of both and do the same thing themselves */
+  .beam, .heat { position: fixed; left: 0; top: 0; z-index: 2; pointer-events: none; opacity: 0; transition: opacity 0.7s; will-change: transform; }
+  .heat { mix-blend-mode: color-dodge; }
+  .loaded .beam, .loaded .heat { opacity: 1; transition-delay: 1.6s; }
+
+  /* printing: a letter lands as a solid block, breaks up into dots, and is a letter */
+  .js .ink:not(.on), .js .hello:not(.on) { visibility: hidden; }
+  .ink.wet a, .ink.wet .play { text-decoration-color: transparent; }
+  .ink i { font-style: normal; animation: ink 0.24s var(--at) steps(1) both; }
+  @keyframes ink {
+    0% { color: transparent; text-shadow: none; }
+    1% { color: transparent; text-shadow: none; background: rgb(var(--ink)); }
+    34% { color: transparent; text-shadow: none; background: repeating-conic-gradient(rgb(var(--ink)) 0 25%, transparent 0 50%) 0 0 / 4px 4px; }
+    67% { background: repeating-conic-gradient(rgb(var(--ink)) 0 12%, transparent 0 100%) 0 0 / 4px 4px; }
+    100% { background: none; }
+  }
+
+  /* letters the mouse runs over get printed again: a patch over the letter, the text itself stays */
+  .blot {
+    position: absolute;
+    pointer-events: none;
+    animation: blot 0.34s steps(1) both;
+  }
+  @keyframes blot {
+    0% { background: rgb(var(--ink)); }
+    26% { background: repeating-conic-gradient(rgb(var(--ink)) 0 25%, transparent 0 50%) 0 0 / 4px 4px var(--bg); }
+    62% { background: repeating-conic-gradient(rgb(var(--ink)) 0 12%, transparent 0 100%) 0 0 / 4px 4px; }
+    100% { background: none; }
+  }
+
+  /* the greeting is typed by hand, and nothing else is there until it is */
+  .js body:not(.loaded) main { pointer-events: none; }
+  .cursor {
+    display: inline-block;
+    width: 1ch;
+    height: 1.15em;
+    vertical-align: text-bottom;
+    background: var(--accent);
+    box-shadow: 0 0 4px rgb(255 212 0 / 0.5), 0 0 12px rgb(255 212 0 / 0.35);
+  }
 
   a {
     color: var(--text);
     text-decoration: underline;
     text-underline-offset: 3px;
   }
-  a:hover {
+  a:not(.game):hover, .game:hover .play, .game:focus-visible .play {
     background: var(--text);
     color: var(--bg);
     text-decoration: none;
@@ -119,73 +163,6 @@
     outline-offset: 2px;
   }
   .copy { user-select: all; }
-
-  /* the last prompt is a real one: what you type lands here */
-  .end {
-    position: relative;
-    cursor: text;
-  }
-  .keys {
-    position: absolute;
-    left: 0;
-    bottom: 0;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    border: 0;
-    opacity: 0;
-    font-size: 16px;
-    pointer-events: none;
-  }
-
-  /* left alone the cursor breathes instead of blinking; the script holds it solid while it is in use */
-  .cursor {
-    position: relative;
-    display: inline-block;
-    width: 1ch;
-    height: 1.15em;
-    vertical-align: text-bottom;
-    background: var(--accent);
-    box-shadow:
-      0 0 0 2px rgb(255 212 0 / calc(var(--pulse, 0) * 0.4)),
-      0 0 4px rgb(255 212 0 / 0.5),
-      0 0 12px rgb(255 212 0 / 0.35);
-    animation: breathe 1.1s cubic-bezier(0.37, 0, 0.63, 1) infinite;
-  }
-  @keyframes breathe { 50% { opacity: 0.5; } }
-  .cursor.busy { animation: none; }
-  /* the streak it leaves behind along a row, and the white flash of a key landing */
-  .cursor::before, .cursor::after {
-    content: "";
-    position: absolute;
-    top: 0;
-    bottom: 0;
-  }
-  .cursor::before {
-    left: calc(min(var(--trail, 0), 0) * 1ch);
-    width: calc((max(var(--trail, 0), -1 * var(--trail, 0)) + 1) * 1ch);
-    background: var(--accent);
-    opacity: var(--streak, 0);
-  }
-  .cursor::after {
-    left: 0;
-    right: 0;
-    background: #fff;
-    opacity: calc(var(--pulse, 0) * 0.75);
-  }
-  /* an outline while the window is not the one being typed into */
-  .cursor.hollow {
-    background: none;
-    box-shadow:
-      inset 0 0 0 1px var(--accent),
-      0 0 4px rgb(255 212 0 / 0.5),
-      0 0 12px rgb(255 212 0 / 0.35);
-    animation: none;
-  }
-  .cursor.hollow::before, .cursor.hollow::after { display: none; }
-  @media (prefers-reduced-motion: reduce) {
-    .cursor { animation: none; }
-  }
 
   /* the logo lives in the corner. it opens big in the middle of the screen, then jumps to its
      corner, shrinking on the way. it is rubber: pull it and it stretches and fights back, let go
@@ -217,52 +194,44 @@
   /* while it is big it is not in the way: clicks go through it */
   .badge.intro { pointer-events: none; }
 
+  /* narrow: the games first, next to each other, then the rest */
+  @media (max-width: 860px) {
+    main { display: flex; flex-direction: column; gap: 30px; padding: 28px 24px 90px; }
+    .games { order: -1; grid-template-columns: 1fr 1fr; gap: 18px 16px; }
+    .games > p { grid-column: 1 / 3; }
+  }
   @media (max-width: 480px) {
+    .games { gap: 16px 12px; }
     body { font-size: 14px; }
-    main { padding: 24px 18px 80px; }
+    main { padding: 24px 18px 90px; }
     .badge { right: 16px; bottom: 16px; width: 42px; }
   }
 </style>
 </head>
 <body>
 <main>
-  <h1><span class="t">hello friend</span></h1>
-
-  <section>
-    <h2><span class="ps"><span class="name">p1z@p1z.sh</span>:<span class="dir">~</span>$</span> <span class="cmd">whoami</span></h2>
-    <p class="line">i'm <span class="name">p1z</span>. <span class="dim">i make <span class="lit">2d + 3d animation</span>, <span class="lit">sfx</span>, <span class="lit">design</span>, <span class="lit">games</span>, <span class="lit">tools</span>. whatever needs making.</span></p>
-  </section>
-
-  <section>
-    <h2><span class="ps"><span class="name">p1z@p1z.sh</span>:<span class="dir">~</span>$</span> <span class="cmd">contact</span></h2>
-    <div class="row line"><span>discord</span><span class="copy name">pass_1he_za</span></div>
-    <div class="row line"><span>github</span><a href="https://github.com/P1-Z" rel="noopener noreferrer">github.com/P1-Z</a></div>
-    <div class="row line"><span>ko-fi</span><a href="https://ko-fi.com/p1z" rel="noopener noreferrer">ko-fi.com/p1z</a></div>
-  </section>
-
-  <section>
-    <h2><span class="ps"><span class="name">p1z@p1z.sh</span>:<span class="dir">~</span>$</span> <span class="cmd">ls games</span></h2>
-    <ul>
-      <li class="item">
-        <div class="line name">hexcore</div>
-        <p class="what line">hex base-builder. <span class="hot">early playtest</span>, runs in the browser.</p>
-        <p class="line"><span class="hot">warning:</span> this game is vibecoded.</p>
-        <div class="links line">
-          <a href="https://p1-z.github.io/hexcore-playtest/" rel="noopener noreferrer">play</a>
-        </div>
-      </li>
-      <li class="item">
-        <div class="line name">oh no, it's me</div>
-        <p class="what line">every star you grab makes a copy of you. don't run into it. runs in the browser.</p>
-        <p class="line"><span class="hot">warning:</span> this game is vibecoded.</p>
-        <div class="links line">
-          <a href="https://p1-z.github.io/oh-no-its-me/" rel="noopener noreferrer">play</a>
-        </div>
-      </li>
-    </ul>
-  </section>
-
-  <p class="line end"><span class="ps"><span class="name">p1z@p1z.sh</span>:<span class="dir">~</span>$</span> <span class="typed"></span><span class="cursor"></span></p>
+  <div class="me">
+    <h1 class="hello">hello friend</h1>
+    <p class="ink">i'm <span class="name">p1z</span>. <span class="dim">i make <span class="lit">2d + 3d animation</span>, <span class="lit">sfx</span>, <span class="lit">design</span>, <span class="lit">games</span>, <span class="lit">tools</span>. whatever needs making.</span></p>
+    <div class="rows">
+      <div class="row ink"><span>discord</span><span class="copy name">pass_1he_za</span></div>
+      <div class="row ink"><span>github</span><a href="https://github.com/P1-Z" rel="noopener noreferrer">github.com/P1-Z</a></div>
+      <div class="row ink"><span>ko-fi</span><a href="https://ko-fi.com/p1z" rel="noopener noreferrer">ko-fi.com/p1z</a></div>
+    </div>
+  </div>
+  <div class="games">
+    <a class="game" href="https://p1-z.github.io/oh-no-its-me/" rel="noopener noreferrer">
+      <span class="pic" data-game="ohno" data-dots="oh-no-dots.webp"><img src="oh-no.webp" width="1080" height="567" alt=""></span>
+      <span class="ink"><span class="name">oh no, it's me</span> <span class="play">play</span></span>
+      <span class="ink what">every star makes a copy of you. don't run into it.</span>
+    </a>
+    <a class="game" href="https://p1-z.github.io/hexcore-playtest/" rel="noopener noreferrer">
+      <span class="pic" data-game="hexcore"><img src="hexcore.webp" width="1080" height="567" alt=""></span>
+      <span class="ink"><span class="name">hexcore</span> <span class="play">play</span></span>
+      <span class="ink what">hex base-builder. <span class="hot">early playtest</span>.</span>
+    </a>
+    <p class="ink"><span class="hot">warning:</span> these games are vibecoded.</p>
+  </div>
 </main>
 <div class="badge" aria-hidden="true"><svg viewBox="0 0 127.31 105">
   <polygon points="127.31 70 66.69 105 66.69 35 127.31 0 127.31 70"/>
@@ -274,138 +243,434 @@
 <script>
 (function () {
   var main = document.querySelector("main");
-  var end = main.querySelector(".end");
-  var typed = end.querySelector(".typed");
-  var cursor = end.querySelector(".cursor");
   var badge = document.querySelector(".badge");
   var still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var instant = still;
-  var wake = null;
-  var ready = false;    // the visible prompt accepts input
-  var demo = true;
-  var running = false;  // a typed command is printing its answer
 
-  // what each command prints, kept aside so it can be printed again when somebody types it
-  var book = {};
-  main.querySelectorAll("section").forEach(function (section) {
-    var copy = section.cloneNode(true);
-    copy.querySelector("h2").remove();
-    book[section.querySelector(".cmd").textContent] = copy;
-  });
+  // ---- the page prints itself. every letter has its own moment to land; the rest is css.
+  // the words are links and take up their room from the start, so nothing moves and nothing waits
+  function print(el, at, gap) {
+    var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = [], node, undo = [];
+    while ((node = walker.nextNode())) if (node.data.trim()) nodes.push(node);
+    nodes.forEach(function (text) {
+      var bits = document.createDocumentFragment();
+      text.data.split("").forEach(function (letter) {
+        var i = document.createElement("i");
+        i.textContent = letter;
+        i.style.setProperty("--at", at.toFixed(0) + "ms");
+        // in bursts, like a print head: quick along a word, a hitch now and then
+        at += gap * (Math.random() < 0.06 ? 5 : 0.4 + Math.random());
+        bits.append(i);
+      });
+      var letters = Array.prototype.slice.call(bits.childNodes);
+      text.replaceWith(bits);
+      undo.push(function () { letters[0].before(text); letters.forEach(function (i) { i.remove(); }); });
+    });
+    el.classList.add("on", "wet");
+    setTimeout(function () { el.classList.remove("wet"); undo.forEach(function (back) { back(); }); }, at + 300);   // plain text again
+    return at;
+  }
 
-  function sleep(ms) {
-    if (instant) return Promise.resolve();
-    return new Promise(function (done) { wake = done; setTimeout(done, ms); });
+  // ---- the pictures, made of dots, drawn by the graphics chip. each has two sets of colours:
+  // the page's own (white, grey, yellow, red) and its real ones. the lines that roll down the
+  // page paint the real ones in as they cross, and they drain away until the next line. hovered, the
+  // whole picture fills with colour and puffs up like a button; pressed, it gives way
+  var WHITE = [255, 255, 255], GREY = [143, 143, 143], YELLOW = [255, 212, 0], RED = [255, 59, 48];
+  // how bright a spot of the picture is on this page, and in which of its colours
+  function ink(game, r, g, b) {
+    var light = (0.3 * r + 0.59 * g + 0.11 * b) / 255;
+    if (game === "ohno") {
+      // drawn for this page already: oh-no-dots.webp
+      if (r > 110 && b < 0.5 * r) return [1, YELLOW];
+      return light > 0.72 ? [1, WHITE] : [light > 0.33 ? 1 : 0, GREY];
+    }
+    if (r > 105 && r > 1.75 * g && r > 1.75 * b) return [0.3 + light * 1.7, RED];
+    if (r > 150 && g > 150 && b < 0.62 * g) return [1, YELLOW];
+    if (g > r * 1.06 && g > b * 1.25) return [(light - 0.25) * 0.4, WHITE];                     // the grass
+    return [(light - 0.2) * 1.35, WHITE];
   }
-  // a key or a click finishes the prompt or the reply that is showing, and only that one
-  function skip(e) {
-    if (ready && !running && !(demo && e.type === "pointerdown" && !end.contains(e.target))) return;
-    if (e.target.closest && e.target.closest(".badge, a")) return;
-    instant = true;
-    if (wake) wake();
+  // the same spot in its real colour: bright dots, fewer of them where it is dark
+  function real(game, r, g, b) {
+    var top = Math.max(r, g, b, 1);
+    if (game === "ohno") return [top > 72 ? 1 : 0, [r, g, b]];   // flat colours stay flat
+    var much = Math.min(1, top / 255 * 1.25 - 0.06), up = Math.min(255 / top, 1.5);
+    return [much, [r * up, g * up, b * up]];
   }
-  addEventListener("keydown", skip);
-  addEventListener("pointerdown", skip);
-
-  // the cursor is always exactly where the text ends. what moves is a streak behind it
-  // and a flash on it, and both are over within a few frames
-  var trail = 0, pulse = 0, at = null, gliding = false, frame = 0, rest = 0;
-  function paint() {
-    cursor.style.setProperty("--trail", trail.toFixed(3));
-    cursor.style.setProperty("--streak", (0.45 * Math.min(1, Math.abs(trail))).toFixed(3));
-    cursor.style.setProperty("--pulse", pulse.toFixed(3));
-  }
-  function glide(now) {
-    var dt = Math.max(0, Math.min(50, now - frame));
-    frame = now;
-    trail *= Math.exp(-dt / 28);
-    pulse *= Math.exp(-dt / 40);
-    if (Math.abs(trail) < 0.03 && pulse < 0.03) {
-      trail = pulse = 0;
-      gliding = false;
+  // one slow line for the whole page, everything goes by its clock. the next one starts when it is gone
+  var beam = { every: 800, speed: 130, from: 0, fit: function () {      // pixels from line to line, pixels a second
+    var sharp = devicePixelRatio || 1, cell = Math.max(2, Math.round(2.2 * sharp)) / sharp;
+    beam.cell = cell;
+    beam.rows = Math.round((Math.max(560, document.documentElement.clientHeight) + 50) / cell);
+    beam.every = beam.rows * cell;
+  }, at: function (now) { var y = (now - beam.from) / 1000 * beam.speed % beam.every; return y < 0 ? y + beam.every : y; } };
+  beam.fit();
+  function roll() {
+    var layers = ["heat", "beam"].map(function (name) {
+      var layer = document.createElement("div");
+      layer.className = name;
+      layer.setAttribute("aria-hidden", "true");
+      document.body.append(layer);
+      return layer;
+    });
+    var WIDE = 128, shift = 0, shifted = 0;
+    function paint() {
+      var rows = beam.rows;
+      layers.forEach(function (layer, n) {
+        var tile = document.createElement("canvas"), c = tile.getContext("2d"), hot = !n;
+        tile.width = hot ? 1 : WIDE;
+        tile.height = rows;
+        var img = c.createImageData(tile.width, rows);
+        // the line is the top row; everything under it waits for it, the bottom was hit last by the next one
+        for (var y = 0; y < rows; y++) for (var x = 0; x < tile.width; x++) {
+          var i = (y * tile.width + x) * 4, age = (rows - y) % rows, white = 0, black = 0;
+          if (hot) {
+            white = y ? 0.6 * Math.exp(-age / 26) + 0.6 * Math.exp(-y / 1.5) : 0.6;
+            white = Math.min(0.6, white);
+            img.data[i] = img.data[i + 1] = img.data[i + 2] = 255 * white;
+            img.data[i + 3] = 255;
+            continue;
+          }
+          black = 0.2 * Math.pow(age / rows, 1.3) + (y % 2 ? 0.1 : 0);
+          white = y ? 0.055 * Math.exp(-age / 24) + 0.055 * Math.exp(-y / 1.5) : 0.055;
+          var all = 1 - (1 - black) * (1 - white);
+          img.data[i] = img.data[i + 1] = img.data[i + 2] = all ? 255 * white / all : 0;
+          img.data[i + 3] = 255 * all;
+        }
+        c.putImageData(img, 0, 0);
+        layer.style.background = "url(" + tile.toDataURL() + ") 0 0 / " + tile.width * beam.cell + "px " + beam.every + "px";
+        layer.style.imageRendering = "pixelated";
+        layer.style.width = "calc(100vw + " + WIDE * beam.cell + "px)";
+        layer.style.height = "calc(100vh + " + 2 * beam.every + "px)";
+      });
     }
     paint();
-    if (gliding) requestAnimationFrame(glide);
+    addEventListener("resize", function () { beam.fit(); paint(); });
+    requestAnimationFrame(function step(now) {
+      var y = (beam.at(now) - beam.every).toFixed(2);
+      if (now - shifted > 50) { shifted = now; shift = -Math.floor(Math.random() * WIDE) * beam.cell; }
+      layers[1].style.transform = "translate3d(" + shift + "px," + y + "px,0)";
+      layers[0].style.transform = "translate3d(0," + y + "px,0)";
+      requestAnimationFrame(step);
+    });
   }
-  // call whenever the cursor has been put somewhere new. key: a hand did it, so it flashes
-  function moved(key) {
-    if (instant || document.hidden) {
-      at = null;
-      trail = pulse = 0;
-      return;
-    }
-    var box = cursor.getBoundingClientRect();
-    if (at && box.width && Math.abs(box.top - at.top) < 1)
-      trail = Math.max(-8, Math.min(8, trail - (box.left - at.left) / box.width));
-    else
-      trail = 0;
-    at = box;
-    if (key) pulse = 1;
-    cursor.classList.add("busy");
-    clearTimeout(rest);
-    rest = setTimeout(function () { cursor.classList.remove("busy"); }, 450);
-    if (!gliding) {
-      gliding = true;
-      frame = performance.now();
-      requestAnimationFrame(glide);
-    }
+  var DOTS = `#version 300 es
+  precision highp float;
+  uniform sampler2D mono, real;
+  uniform vec2 grid, hand;
+  uniform float cell, tall, pad, row, tip, line, every, rate, begun, puff, near, flood, swell;
+  out vec4 color;
+  const float FRESH = 9.0;                  // rows
+  float level(ivec2 c) {                    // ordered dithering, 8 by 8
+    int v = 0, x = c.x & 7, y = c.y & 7;
+    for (int i = 0; i < 3; i++) { int a = (x >> i) & 1, b = (y >> i) & 1; v = (v << 2) | ((a ^ b) << 1) | b; }
+    return (float(v) + 0.5) / 64.0;
   }
-  addEventListener("blur", function () { cursor.classList.add("hollow"); });
-  addEventListener("focus", function () { cursor.classList.remove("hollow"); });
+  float chance(ivec2 c) { return fract(sin(dot(vec2(c), vec2(12.9898, 78.233))) * 43758.5453); }
+  // how many rows ago a line ran over this one. nothing before the picture was all there
+  float ago(float y) { float a = mod(line - y, every); return a < begun ? a : 1e5; }
+  // how much of its colour a dot has lost: 0 just painted, 1 all of it
+  float drained(ivec2 c) {
+    float late = chance(c) * 0.5;
+    float lost = smoothstep(late, late + 0.5, ago(float(c.y)) / every * 1.15 - 0.12);
+    float wave = clamp(flood * 2.4 - length(vec2(c) - hand) / grid.x * 1.4, 0.0, 1.0);   // from the mouse outwards
+    return lost * (1.0 - wave);
+  }
+  // one dot: its colour, and in w how big it is. fall: how far it has dripped down on its way out
+  vec4 dotAt(ivec2 c, out float fall) {
+    fall = 0.0;
+    if (c.x < 0 || c.y < 0 || c.x >= int(grid.x) || c.y >= int(grid.y)) return vec4(0);
+    float y = float(c.y), head = floor(row);
+    bool odd = mod(head, 2.0) > 0.5;
+    if (row < grid.y && y >= head && y < head + 2.0 && abs(float(c.x) - tip) < 4.0 && row > 0.0) return vec4(1.0, 0.83, 0.0, 1.0);
+    if (!(y < head || (y == head && (odd ? float(c.x) > tip : float(c.x) < tip)))) return vec4(0);
+    float past = mod(line - y, every), wet = clamp(1.0 - (row - y) / FRESH, 0.0, 1.0);
+    if (past > every - 9.0) past -= every;
+    if (begun < 30.0) past = 1e3;                                       // the first lines wait for the picture
+    float hot = past >= 0.0 ? exp(-past / 3.5) : exp(past * 1.6);        // the bar: white hot, cooling behind it
+    if (past < 0.0 && past > -4.0 && chance(c + ivec2(int(line * 0.7))) < 0.55 + past * 0.02) return vec4(0);   // crackling just ahead of it
+    vec4 r = texelFetch(real, c, 0), m = texelFetch(mono, c, 0);
+    float need = level(c), more = wet * wet * 0.9, lost = drained(c);
+    float a = r.a + more > need ? 1.0 : 0.0, b = m.a + more > need ? 1.0 : 0.0;
+    vec3 rgb = a > 0.5 ? mix(r.rgb, b > 0.5 ? m.rgb : vec3(dot(r.rgb, vec3(0.3, 0.59, 0.11))), lost) : m.rgb;
+    fall = a > b ? lost * lost * 1.1 : 0.0;
+    float big = mix(a, b, lost);
+    if (abs(past) < 0.7) return vec4(1.0);
+    return vec4(rgb * (1.0 + hot * 0.6) + hot * hot * 0.3 * big, big);
+  }
+  void main() {
+    vec2 p = (vec2(gl_FragCoord.x, tall - gl_FragCoord.y) - pad) / cell, mid = grid * 0.5;
+    // a cushion: the sides move out, the corners stay, the middle comes closest
+    vec2 u = (p - mid) / mid, side = swell / cell * puff * (1.0 - clamp(u.yx * u.yx, 0.0, 1.0));
+    vec2 q = (p - mid) * mid / (mid + side);
+    u = q / mid;
+    float dome = max(0.0, 1.0 - u.x * u.x) * max(0.0, 1.0 - u.y * u.y);
+    q = mid + q * (1.0 - 0.13 * puff * dome);
+    // a line is a wave: it lifts and shakes the dots it runs under
+    float off = mod(q.y - line + every * 0.5, every) - every * 0.5, wave = begun < 30.0 ? 0.0 : exp(-off * off / 14.0);
+    q.y -= off * 0.42 * wave;
+    q.x += sin(q.y * 0.8 - line * 0.35) * 0.9 * wave;
+    // and more of it under the mouse
+    vec2 away = q - hand;
+    float close = near * (1.0 - smoothstep(0.0, 1.0, length(away) / (grid.x * 0.24)));
+    q = hand + away * (1.0 - 0.26 * close);
+    float up = clamp(max(puff, 0.0) * 0.5 + close * 0.5 + wave * 0.9, 0.0, 1.0), soft = 0.5 / cell;
+    float size = mix(0.5, 0.92, up);
+    ivec2 home = ivec2(floor(q));
+    vec3 best = vec3(0);
+    float most = 0.0, first = 0.0;
+    for (int y = -2; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+      ivec2 c = home + ivec2(x, y);
+      float fall;
+      vec4 d = dotAt(c, fall);
+      if (d.w < 0.04) continue;
+      vec2 v = abs(q - vec2(c) - vec2(0.5, 0.5 + fall));
+      float far = mix(max(v.x, v.y), length(v), min(1.0, up * 1.8)), big = size * d.w;
+      float cover = 1.0 - smoothstep(big, big + soft, far), score = cover * (2.0 - far);
+      if (score > first) { first = score; most = cover; best = d.rgb * (1.0 + up * (0.24 - 1.15 * far * far)); }   // rounded, like beads
+    }
+    // light from the top left: the cushion's upper edge catches it, the lower edge is in the shade
+    float rim = pow(clamp(max(abs(u.x), abs(u.y)), 0.0, 1.0), 5.0);
+    best *= 1.0 + puff * (0.5 * rim * dot(-u, vec2(0.35, 0.75)) + 0.2 * close);
+    // an old screen: each row lights up as a line hits it and glows out slowly, with a dark line between
+    float lit = exp(-ago(q.y) / rate * 3.0);
+    float gap = 0.5 - 0.5 * cos(3.14159 * (q.y - 0.5));
+    best = best * (1.0 + 0.3 * lit) * (1.0 - gap * (0.12 + 0.16 * lit));
+    // haze: under the mouse, and as a glow around the edges
+    vec2 uv = clamp(q / grid, 0.02, 0.98), out2 = max(abs(q - mid) - mid, 0.0) * cell;
+    vec3 blur = mix(textureLod(mono, uv, 3.2).rgb, textureLod(real, uv, 3.6).rgb, clamp(flood * 1.5, 0.0, 1.0));
+    float glow = max(puff, 0.0) * 0.42 * pow(max(0.0, 1.0 - length(out2) / pad), 2.4);
+    vec3 rgb = best * most + blur * (length(out2) > 0.0 ? glow : close * mix(0.8, 0.12, most));
+    if (length(out2) == 0.0) rgb += (textureLod(real, uv, 3.4).rgb * 0.8 + 0.1) * wave * mix(0.6, 0.1, most);
+    if (length(out2) == 0.0) rgb += textureLod(real, uv, 3.0).rgb * lit * 0.2 * (1.0 - most);
+    color = vec4(rgb, clamp(max(rgb.r, max(rgb.g, rgb.b)), 0.0, 1.0));
+  }`;
+  function picture(box) {
+    var img = box.querySelector("img"), game = box.dataset.game, source = img, link = box.parentElement;
+    var canvas = document.createElement("canvas"), gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false });
+    var cols = 0, rows = 0, cell = 0, pad = 0, sharp = 1, tex = [], at = {};
+    var born = 0, row = still ? 1e4 : 0, last = 0;
+    var ready = 0;          // when it was all printed
+    var over = false, down = false, puff = 0, puffV = 0, near = 0, flood = still ? 1 : 0, handX = 0.5, handY = 0.5, goalX = 0.5, goalY = 0.5;
+    var PRINT = 1100, FRESH = 9, ROOM = 30, SWELL = 9;
+    var names = ["mono", "real", "grid", "hand", "cell", "tall", "pad", "row", "tip", "line", "every", "rate", "begun", "puff", "near", "flood", "swell"];
+    if (box.dataset.dots) { source = new Image(); source.src = box.dataset.dots; }
 
-  function show(el) {
-    for (; el && el !== main; el = el.parentElement) el.classList.add("on");
-  }
-  // The shell prints its prompt in a quick sweep before the slower command typing starts.
-  function printPrompt(container) {
-    var label = container.querySelector(".ps");
-    if (still || !label.animate) return;
-    var cells = label.textContent.length;
-    return label.animate([
-      { clipPath: "inset(-1em 100% -1em -1em)", filter: "brightness(1.55)" },
-      { clipPath: "inset(-1em 0% -1em -1em)", filter: "brightness(1)" }
-    ], { duration: cells * 12, easing: "steps(" + cells + ", end)" });
-  }
-  // somebody typing without hurrying: uneven gaps, a beat after each word, the odd hesitation
-  function keyGap(prev) {
-    var ms = 80 + Math.random() * 70;
-    if (prev === " ") ms += 50 + Math.random() * 60;
-    if (Math.random() < 0.07) ms += 160;
-    return ms;
-  }
-  // the machine answering: quicker, but slow enough to read along with
-  function printGap() { return 12 + Math.random() * 8; }
-
-  // empties every piece of text inside el, shows el, then fills the text back in a letter at a time,
-  // the cursor riding along at the end of it
-  async function type(el, gap, key) {
-    var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-    var nodes = [], texts = [], node;
-    while ((node = walker.nextNode())) {
-      if (!node.data.trim()) continue;
-      nodes.push(node);
-      texts.push(node.data);
-      node.data = "";
+    function setup() {
+      var prog = gl.createProgram();
+      [[gl.VERTEX_SHADER, "#version 300 es\nvoid main() { gl_Position = vec4(gl_VertexID == 1 ? 3 : -1, gl_VertexID == 2 ? 3 : -1, 0, 1); }"], [gl.FRAGMENT_SHADER, DOTS]].forEach(function (part) {
+        var shader = gl.createShader(part[0]);
+        gl.shaderSource(shader, part[1]);
+        gl.compileShader(shader);
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
+        gl.attachShader(prog, shader);
+      });
+      gl.linkProgram(prog);
+      gl.useProgram(prog);
+      names.forEach(function (name) { at[name] = gl.getUniformLocation(prog, name); });
+      tex = [gl.createTexture(), gl.createTexture()];
+      gl.uniform1i(at.mono, 0);
+      gl.uniform1i(at.real, 1);
     }
-    show(el);
-    for (var n = 0; n < nodes.length; n++) {
-      nodes[n].after(cursor);
-      moved();
-      for (var i = 1; i <= texts[n].length; i++) {
-        nodes[n].data = texts[n].slice(0, i);
-        moved(key);
-        await sleep(gap(texts[n][i - 1]));
+    function measure() {
+      var size = box.getBoundingClientRect();
+      sharp = devicePixelRatio || 1;
+      if (!size.width || !size.height) return;
+      cell = Math.max(2, Math.round(2.2 * sharp));
+      pad = Math.round(ROOM * sharp);
+      cols = Math.round(size.width * sharp / cell);
+      rows = Math.round(size.height * sharp / cell);
+      canvas.width = cols * cell + 2 * pad;
+      canvas.height = rows * cell + 2 * pad;
+      canvas.style.width = canvas.width / sharp + "px";
+      canvas.style.height = canvas.height / sharp + "px";
+      canvas.style.left = canvas.style.top = -pad / sharp + "px";
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      [source, img].forEach(function (from, n) {
+        var small = document.createElement("canvas"), c = small.getContext("2d", { willReadFrequently: true });
+        small.width = cols;
+        small.height = rows;
+        c.imageSmoothingQuality = "high";
+        c.drawImage(from, 0, 0, cols, rows);
+        var d = c.getImageData(0, 0, cols, rows).data;
+        for (var i = 0; i < d.length; i += 4) {
+          var got = n ? real(game, d[i], d[i + 1], d[i + 2]) : ink(game, d[i], d[i + 1], d[i + 2]);
+          var much = Math.max(0, Math.min(1, got[0]));
+          for (var k = 0; k < 3; k++) d[i + k] = much ? Math.min(255, got[1][k]) : 0;
+          d[i + 3] = much * 255;
+        }
+        gl.activeTexture(gl.TEXTURE0 + n);
+        gl.bindTexture(gl.TEXTURE_2D, tex[n]);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, cols, rows, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(d.buffer));
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      });
+    }
+    function draw(time) {
+      var line = Math.floor(row), along = row - line, small = beam.cell;
+      var now = { cell: cell, tall: canvas.height, pad: pad, row: row, tip: line % 2 ? cols * (1 - along) : cols * along,   // there and back, a row each way
+        line: still ? 0 : (beam.at(time) - box.getBoundingClientRect().top) / small, every: beam.rows, rate: beam.speed / small,
+        begun: ready ? (time - ready) / 1000 * beam.speed / small : 0, puff: puff, near: near, flood: flood, swell: SWELL * sharp };
+      gl.uniform2f(at.grid, cols, rows);
+      gl.uniform2f(at.hand, handX * cols, handY * rows);
+      for (var name in now) gl.uniform1f(at[name], now[name]);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      // it leans towards the mouse
+      canvas.style.transform = puff > 0.002 ? "perspective(800px) rotateX(" + ((0.5 - handY) * 9 * near * puff).toFixed(2) + "deg) rotateY(" + ((handX - 0.5) * 9 * near * puff).toFixed(2) + "deg) scale(" + (1 + 0.025 * puff).toFixed(4) + ")" : "";
+    }
+    function tick(now) {
+      if (!cols) return;
+      var dt = Math.max(0, Math.min(50, now - last)), printing = row < rows + FRESH;
+      last = now;
+      if (printing) {
+        // uneven, like something mechanical feeding paper
+        var t = (now - born) / PRINT;
+        row = Math.max(0, (t + Math.sin(t * 21) * 0.012) * rows);
+        if (row >= rows + FRESH) { row = 1e4; ready = now; }
       }
+      // it pops up with a bounce, and a press pushes it in
+      var goal = down ? -0.35 : over ? 1 : 0;
+      for (var left = dt / 1000; left > 0; left -= 0.004) {
+        var step = Math.min(left, 0.004);
+        puffV += ((goal - puff) * (down ? 900 : 300) - puffV * (down ? 45 : over ? 17 : 24)) * step;
+        puff += puffV * step;
+      }
+      near += ((over ? 1 : 0) - near) * (1 - Math.exp(-dt / 120));
+      flood += ((over ? 1 : 0) - flood) * (1 - Math.exp(-dt / (over ? 170 : 420)));
+      var pull = 1 - Math.exp(-dt / 60);
+      handX += (goalX - handX) * pull;
+      handY += (goalY - handY) * pull;
+      if (!over && Math.abs(puff) + Math.abs(puffV) * 0.05 + flood < 0.006) puff = puffV = near = flood = 0;
+      draw(now);
+      requestAnimationFrame(tick);
     }
+    function spot(e, jump) {
+      var edge = box.getBoundingClientRect();
+      goalX = Math.max(0, Math.min(1, (e.clientX - edge.left) / edge.width));
+      goalY = Math.max(0, Math.min(1, (e.clientY - edge.top) / edge.height));
+      if (jump) { handX = goalX; handY = goalY; }
+    }
+    // anywhere on the game counts, its words too
+    link.addEventListener("pointermove", function (e) {
+      if (e.pointerType === "touch") return;
+      spot(e, !over && near < 0.05);
+      over = true;
+    });
+    link.addEventListener("pointerleave", function () { over = down = false; });
+    link.addEventListener("pointerdown", function (e) { if (!e.button) { spot(e); down = true; } });
+    addEventListener("pointerup", function () { down = false; });
+    addEventListener("pointercancel", function () { down = false; });
+    link.addEventListener("dragstart", function (e) { e.preventDefault(); });
+    // reached with the keyboard: from the middle
+    link.addEventListener("focus", function () { if (link.matches(":focus-visible")) { goalX = goalY = 0.5; over = true; } });
+    link.addEventListener("blur", function () { over = down = false; });
+    addEventListener("pageshow", function () { over = down = false; });
+    addEventListener("resize", function () { if (cols) { beam.fit(); measure(); draw(performance.now()); } });
+    // no graphics chip to be had: the plain picture is there
+    canvas.addEventListener("webglcontextlost", function () { cols = 0; canvas.remove(); box.classList.remove("dots"); });
+    var there = Promise.all([img.decode(), source.decode()]).then(function () {
+      if (!gl) throw new Error("no webgl");
+      setup();
+      measure();
+      if (!cols) throw new Error("no room");
+      box.append(canvas);
+      draw(performance.now());
+      box.classList.add("on", "dots");
+    }).catch(function (e) { cols = 0; box.classList.add("on"); console.warn(String(e)); });
+    return function (wait) {
+      there.then(function () {
+        if (!still && cols) setTimeout(function () { born = last = performance.now(); requestAnimationFrame(tick); }, wait);
+      });
+    };
   }
-  // backspace it away, quicker and steadier than typing
-  async function erase(el) {
-    var node = el.firstChild;
-    while (node.data.length) {
-      node.data = node.data.slice(0, -1);
-      moved(true);
-      await sleep(32 + Math.random() * 18);
+
+  // the letters the mouse runs over
+  function touchy() {
+    var letters = [], layer = document.createElement("div");
+    layer.setAttribute("aria-hidden", "true");
+    document.body.append(layer);
+    function find() {
+      letters = [];
+      main.querySelectorAll(".ink, .hello").forEach(function (el) {
+        var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), node, range = document.createRange();
+        while ((node = walker.nextNode())) {
+          var paint = getComputedStyle(node.parentElement).getPropertyValue("--ink");
+          for (var i = 0; i < node.data.length; i++) {
+            if (node.data[i].trim() === "") continue;
+            range.setStart(node, i);
+            range.setEnd(node, i + 1);
+            var r = range.getBoundingClientRect();
+            letters.push({ x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height, ink: paint, link: node.parentElement.closest("a, .play"), near: true, t: 0 });
+          }
+        }
+      });
     }
+    find();
+    addEventListener("resize", find);
+    addEventListener("pointermove", function (e) {
+      if (e.pointerType === "touch") return;
+      var now = performance.now();
+      letters.forEach(function (l) {
+        var near = Math.hypot(l.x + l.w / 2 - e.pageX, (l.y + l.h / 2 - e.pageY) * 1.2) < 30;
+        if (near && !l.near && now - l.t > 400 && !(l.link && l.link.matches(":hover"))) {
+          l.t = now;
+          var b = document.createElement("i");
+          b.className = "blot";
+          b.style.cssText = "left:" + l.x + "px;top:" + l.y + "px;width:" + l.w + "px;height:" + l.h + "px;--ink:" + l.ink + ";animation-delay:" + (Math.random() * 60).toFixed(0) + "ms";
+          b.addEventListener("animationend", function () { b.remove(); });
+          layer.append(b);
+        }
+        l.near = near;
+      });
+    }, { passive: true });
+  }
+
+  // somebody types a greeting, and that is what loads the page: you line after line, the two
+  // pictures next to it, their words after them. a key or a click skips the typing
+  var loaded = false;
+  var pictures = Array.prototype.map.call(main.querySelectorAll(".pic"), picture);
+  function load() {
+    if (loaded) return;
+    loaded = true;
+    beam.from = performance.now() + 1650;      // the first one comes when the pictures are there
+    if (!still) roll();
+    requestAnimationFrame(function () { document.body.classList.add("loaded"); });
+    crouch();
+    setTimeout(leap, 170);
+    var at = 60, last;
+    main.querySelectorAll(".me .ink").forEach(function (el) { at = print(el, at, 6) + 70; });
+    main.querySelectorAll(".game").forEach(function (game, n) {
+      var from = 600 + n * 350;
+      game.querySelectorAll(".ink").forEach(function (el) { from = print(el, from, 6) + 40; });
+    });
+    last = print(main.querySelector(".games > .ink"), 1500, 6);
+    pictures.forEach(function (start, n) { start(n * 350); });
+    setTimeout(touchy, Math.max(at, last) + 400);
+  }
+  function greet() {
+    var hello = main.querySelector(".hello"), text = hello.firstChild, words = text.data, n = 0, timer = 0;
+    var cursor = document.createElement("span");
+    cursor.className = "cursor";
+    hello.append(cursor);
+    text.data = "";
+    hello.classList.add("on");
+    function finish() {
+      clearTimeout(timer);
+      removeEventListener("keydown", finish);
+      removeEventListener("pointerdown", finish);
+      text.data = words;
+      cursor.remove();
+      load();
+    }
+    // a hand that types quickly: uneven, a beat after the space
+    function key() {
+      if (n === words.length) return finish();
+      text.data = words.slice(0, ++n);
+      timer = setTimeout(key, n === words.length ? 330 : 55 + Math.random() * 60 + (words[n - 1] === " " ? 70 : 0));
+    }
+    addEventListener("keydown", finish);
+    addEventListener("pointerdown", finish);
+    timer = setTimeout(key, 380);
   }
 
   // the logo. where it is = its corner + an offset, and the offset is on a spring towards a goal:
@@ -591,176 +856,11 @@
   badge.addEventListener("pointerup", letGo);
   badge.addEventListener("pointercancel", letGo);
 
-  // the page prints itself in steps: a greeting, then each prompt and each reply. a key or a
-  // click finishes the step that is showing, and the next one starts again at its own pace
-  async function step(work) {
-    instant = still;
-    return work();
-  }
-  async function greet() {
-    var hello = main.querySelector("h1 .t");
-    hello.after(cursor);
-    moved();
-    var text = hello.firstChild.data;
-    hello.firstChild.data = "";
-    show(hello);
-    // the logo has the screen to itself for a moment, then jumps to its corner. the typing starts as it lands
-    await sleep(1000);
-    crouch();
-    await sleep(220);
-    leap();
-    await sleep(600);
-    hello.firstChild.data = text;
-    await type(hello, keyGap, true);
-    await sleep(1200);
-    await erase(hello);
-    await sleep(450);
-    hello.parentElement.classList.remove("on");
-  }
-  async function prompt(section) {
-    var cmd = section.querySelector(".cmd");
-    await type(cmd, keyGap, true);
-    await sleep(300);
-  }
-  async function reply(section) {
-    var lines = section.querySelectorAll(".line"), letters = 0;
-    for (var l = 0; l < lines.length; l++) {
-      letters += lines[l].textContent.length;
-      await type(lines[l], printGap);
-      if (l + 1 < lines.length) await sleep(60);
-    }
-    return letters;
-  }
-  function openPrompt() {
-    instant = still;
-    show(end);
-    printPrompt(end);
-    typed.after(cursor);
-    moved();
-    paint();
-    ready = true;
-  }
-  function takePrompt() {
-    if (!ready || !demo) return;
-    demo = false;
-    if (wake) wake();
-  }
-  (async function () {
-    await step(greet);
-    var sections = main.querySelectorAll("section"), read = 350;
-    for (var s = 0; s < sections.length; s++) {
-      openPrompt();
-      await sleep(read);
-      if (!demo) return;
-      ready = false;
-      end.classList.remove("on");
-      await step(prompt.bind(null, sections[s]));
-      var letters = await step(reply.bind(null, sections[s]));
-      read = Math.min(4500, 1500 + 25 * letters);
-    }
-    demo = false;
-    openPrompt();
-  })();
-
-  // from here the prompt is yours. keys land in a box nobody can see (a phone needs one to
-  // open its keyboard: tap the prompt) and the line on screen shows what is in it
-  var keys = document.createElement("input");
-  keys.className = "keys";
-  keys.maxLength = 60;
-  keys.spellcheck = false;
-  keys.setAttribute("aria-label", "type a command");
-  keys.setAttribute("autocapitalize", "off");
-  keys.setAttribute("autocomplete", "off");
-  keys.setAttribute("autocorrect", "off");
-  end.append(keys);
-  keys.addEventListener("focus", takePrompt);
-  end.addEventListener("pointerdown", takePrompt);
-  end.addEventListener("click", function () { keys.focus(); });
-
-  function echo() {
-    if (!ready || running || typed.textContent === keys.value) return;
-    takePrompt();
-    typed.textContent = keys.value;
-    moved(true);
-    end.scrollIntoView({ block: "nearest" });
-  }
-  keys.addEventListener("input", echo);
-  addEventListener("keydown", function (e) {
-    if (!ready || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
-    if (e.key === "Enter") {
-      if (e.target.closest && e.target.closest("a")) return;
-      e.preventDefault();
-      run();
-    } else if (e.target !== keys) {
-      if (e.key.length === 1) {
-        if (keys.value.length < keys.maxLength) keys.value += e.key;
-      } else if (e.key === "Backspace") {
-        keys.value = keys.value.slice(0, -1);
-      } else {
-        return;
-      }
-      e.preventDefault();
-      echo();
-    }
-  });
-
-  // the typed line stays where it is, its answer prints under it, and a fresh prompt follows
-  async function run() {
-    if (running) return;
-    takePrompt();
-    running = true;
-    instant = still;
-    var text = keys.value;
-    var word = text.trim().toLowerCase().split(/\s+/).join(" ");
-    keys.value = "";
-    typed.textContent = "";
-
-    var block = document.createElement("section");
-    var head = document.createElement("h2");
-    var said = document.createElement("span");
-    said.className = "cmd";
-    said.textContent = text;
-    head.append(end.querySelector(".ps").cloneNode(true), " ", said);
-    block.append(head);
-    block.className = "on";
-    end.before(block);
-    said.after(cursor);
-    end.classList.remove("on");
-    moved();
-
-    function say(line, look) {
-      var p = document.createElement("p");
-      p.className = "line" + (look ? " " + look : "");
-      p.textContent = line;
-      p.style.whiteSpace = "pre-wrap";
-      block.append(p);
-    }
-    if (word === "clear") {
-      Array.prototype.slice.call(main.children).forEach(function (el) {
-        if (el !== end) el.remove();
-      });
-    } else if (book[word]) {
-      var answer = book[word].cloneNode(true);
-      while (answer.firstChild) block.append(answer.firstChild);
-    } else if (word === "ls") {
-      say("games");
-    } else if (word === "help") {
-      say("whoami   contact   ls games   clear", "dim");
-    } else if (word) {
-      say("bash: " + word.split(" ")[0] + ": command not found");
-    }
-
-    var lines = block.querySelectorAll(".line");
-    if (!lines.length) block.classList.add("bare");
-    for (var l = 0; l < lines.length; l++) {
-      await type(lines[l], printGap);
-      cursor.scrollIntoView({ block: "nearest" });
-      await sleep(30);
-    }
-    openPrompt();
-    running = false;
-    echo();
-    end.scrollIntoView({ block: "nearest" });
+  if (still) {
+    document.body.classList.add("loaded");
+    main.querySelectorAll(".ink, .hello").forEach(function (el) { el.classList.add("on"); });
+  } else {
+    greet();
   }
 
   // scrolling carries the logo along for a moment, then it drifts back to where it was.

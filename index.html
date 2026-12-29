@@ -137,6 +137,8 @@
 
   /* the greeting is typed by hand, and nothing else is there until it is */
   .js body:not(.loaded) main { pointer-events: none; }
+  /* and once everything is there it is deleted again, and the rest moves up into its place */
+  .hello.gone { height: 0 !important; margin-bottom: 0; transition: height 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), margin-bottom 0.32s cubic-bezier(0.2, 0.8, 0.2, 1); }
   .cursor {
     display: inline-block;
     width: 1ch;
@@ -591,7 +593,7 @@
     document.body.append(layer);
     function find() {
       letters = [];
-      main.querySelectorAll(".ink, .hello").forEach(function (el) {
+      main.querySelectorAll(".ink").forEach(function (el) {
         var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), node, range = document.createRange();
         while ((node = walker.nextNode())) {
           var paint = getComputedStyle(node.parentElement).getPropertyValue("--ink");
@@ -645,7 +647,24 @@
     });
     last = print(main.querySelector(".games > .ink"), 1500, 6);
     pictures.forEach(function (start, n) { start(n * 350); });
-    setTimeout(touchy, Math.max(at, last) + 400);
+    setTimeout(function () { bye(touchy); }, Math.max(at, last) + 700);
+  }
+  // backspace, quicker than it was typed
+  function bye(then) {
+    var hello = main.querySelector(".hello"), text = hello.firstChild, cursor = document.createElement("span");
+    cursor.className = "cursor";
+    hello.style.height = hello.offsetHeight + "px";
+    hello.append(cursor);
+    function back() {
+      if (text.data) {
+        text.data = text.data.slice(0, -1);
+        return setTimeout(back, text.data ? 34 : 160);
+      }
+      cursor.remove();
+      hello.classList.add("gone");
+      setTimeout(function () { hello.remove(); then(); }, 360);
+    }
+    setTimeout(back, 260);
   }
   function greet() {
     var hello = main.querySelector(".hello"), text = hello.firstChild, words = text.data, n = 0, timer = 0;
@@ -858,7 +877,8 @@
 
   if (still) {
     document.body.classList.add("loaded");
-    main.querySelectorAll(".ink, .hello").forEach(function (el) { el.classList.add("on"); });
+    main.querySelector(".hello").remove();
+    main.querySelectorAll(".ink").forEach(function (el) { el.classList.add("on"); });
   } else {
     greet();
   }

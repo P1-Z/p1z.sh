@@ -138,8 +138,11 @@
 
   /* the greeting is typed by hand, and nothing else is there until it is */
   .js body:not(.loaded) main { pointer-events: none; }
-  /* and once everything is there it is deleted again, and the rest moves up into its place */
-  .hello.gone { height: 0 !important; margin-bottom: 0; transition: height 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), margin-bottom 0.32s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  /* in the middle of the screen, where the logo comes after it. it takes up no room: the rest is
+     where it belongs from the start, and nothing ever moves.
+     it goes the way things are printed, backwards: letter, dots, solid block, nothing */
+  .js .hello { position: fixed; left: calc(50% - 6ch); top: calc(50% - 0.8em); font-size: 1.25em; white-space: pre; }
+  .hello i { font-style: normal; animation: ink 0.34s var(--at) steps(1) reverse both; }
   .cursor {
     display: inline-block;
     width: 1ch;
@@ -193,6 +196,15 @@
     -webkit-touch-callout: none;
     -webkit-tap-highlight-color: transparent;
     transition: opacity 0.35s;
+  }
+  /* it is printed as well */
+  .badge.stamp { transition: none; }
+  .badge.stamp svg { animation: stamp 0.36s steps(1) both; }
+  @keyframes stamp {
+    0% { mask: repeating-conic-gradient(#000 0 12%, transparent 0 100%) 0 0 / 1.5px 1.5px; }
+    34% { mask: repeating-conic-gradient(#000 0 25%, transparent 0 50%) 0 0 / 1.5px 1.5px; }
+    67% { mask: repeating-conic-gradient(#000 0 75%, transparent 0 100%) 0 0 / 1.5px 1.5px; }
+    100% { mask: none; }
   }
   .js .badge { cursor: grab; }
   .js .badge.held { cursor: grabbing; }
@@ -700,25 +712,9 @@
     });
     last = print(main.querySelector(".games > .ink"), 1500, 6);
     pictures.forEach(function (start, n) { start(n * 350); });
-    setTimeout(function () { bye(touchy); }, Math.max(at, last) + 700);
+    setTimeout(touchy, Math.max(at, last) + 400);
   }
-  // backspace, quicker than it was typed
-  function bye(then) {
-    var hello = main.querySelector(".hello"), text = hello.firstChild, cursor = document.createElement("span");
-    cursor.className = "cursor";
-    hello.style.height = hello.offsetHeight + "px";
-    hello.append(cursor);
-    function back() {
-      if (text.data) {
-        text.data = text.data.slice(0, -1);
-        return setTimeout(back, text.data ? 34 : 160);
-      }
-      cursor.remove();
-      hello.classList.add("gone");
-      setTimeout(function () { hello.remove(); then(); }, 360);
-    }
-    setTimeout(back, 260);
-  }
+  // hello friend is typed, comes apart, the logo is there instead, and off it goes: that loads the page
   function greet() {
     var hello = main.querySelector(".hello"), text = hello.firstChild, words = text.data, n = 0, timer = 0;
     var cursor = document.createElement("span");
@@ -730,15 +726,29 @@
       clearTimeout(timer);
       removeEventListener("keydown", finish);
       removeEventListener("pointerdown", finish);
-      text.data = words;
-      cursor.remove();
+      hello.remove();
+      appear();
       load();
     }
     // a hand that types quickly: uneven, a beat after the space
     function key() {
-      if (n === words.length) return finish();
+      if (n === words.length) return dissolve();
       text.data = words.slice(0, ++n);
       timer = setTimeout(key, n === words.length ? 330 : 55 + Math.random() * 60 + (words[n - 1] === " " ? 70 : 0));
+    }
+    // the last letter goes first
+    function dissolve() {
+      var at = 0;
+      cursor.remove();
+      text.remove();
+      words.split("").reverse().forEach(function (letter) {
+        var i = document.createElement("i");
+        i.textContent = letter;
+        i.style.setProperty("--at", at.toFixed(0) + "ms");
+        at += 12 + Math.random() * 22;
+        hello.prepend(i);
+      });
+      timer = setTimeout(function () { appear(); timer = setTimeout(finish, 560); }, at + 260);
     }
     addEventListener("keydown", finish);
     addEventListener("pointerdown", finish);
@@ -876,15 +886,20 @@
     stir();
   }
   addEventListener("resize", stir);
-  // there from the first moment, big, in the middle (it pops up to full size)
+  // it is not there until the greeting is gone. then it pops up to full size, big
+  function appear() {
+    if (badge.classList.contains("on")) return;
+    aim();
+    posX = goalX;
+    posY = goalY;
+    grow = growGoal - 0.22;
+    place();
+    badge.classList.add("stamp", "on");
+    setTimeout(function () { badge.classList.remove("stamp"); }, 400);
+    stir();
+  }
   if (!still) badge.classList.add("intro");
-  aim();
-  posX = goalX;
-  posY = goalY;
-  grow = growGoal - (still ? 0 : 0.22);
-  place();
-  badge.classList.add("on");
-  stir();
+  else badge.classList.add("on");
 
   // pulling it stretches it: the further it is pulled the harder it fights, so it trails behind
   // the pointer, never goes far, and gets longer and thinner towards the pointer. let go and it snaps back
